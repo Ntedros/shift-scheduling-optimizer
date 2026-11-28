@@ -4,121 +4,179 @@
     "type": "full_time",
     "wage": 24.5,
     "certified": true,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [],
     "dislikes": [
       "N"
     ],
-    "days_off": []
+    "prefers": [
+      "D"
+    ],
+    "days_off": [],
+    "requests_off": []
   },
   {
     "name": "Ben",
     "type": "full_time",
     "wage": 23.75,
     "certified": true,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [],
     "dislikes": [],
-    "days_off": []
+    "prefers": [],
+    "days_off": [],
+    "requests_off": [
+      "2026-12-25"
+    ]
   },
   {
     "name": "Chloe",
     "type": "full_time",
     "wage": 22.9,
     "certified": false,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [
       "N"
     ],
     "dislikes": [],
-    "days_off": []
+    "prefers": [],
+    "days_off": [],
+    "requests_off": []
   },
   {
     "name": "Dawit",
     "type": "full_time",
     "wage": 22.4,
     "certified": true,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [],
     "dislikes": [
       "D"
     ],
+    "prefers": [],
     "days_off": [
-      "2026-01-12",
-      "2026-01-13",
-      "2026-01-14"
-    ]
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30"
+    ],
+    "requests_off": []
   },
   {
     "name": "Elena",
     "type": "full_time",
     "wage": 21.8,
     "certified": false,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [],
     "dislikes": [],
-    "days_off": []
+    "prefers": [],
+    "days_off": [],
+    "requests_off": [
+      "2027-01-01"
+    ]
   },
   {
     "name": "Farah",
     "type": "full_time",
     "wage": 21.5,
     "certified": true,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [
       "N"
     ],
     "dislikes": [
       "E"
     ],
-    "days_off": []
+    "prefers": [],
+    "days_off": [],
+    "requests_off": []
   },
   {
     "name": "Grace",
     "type": "part_time",
     "wage": 20.75,
     "certified": true,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [],
     "dislikes": [],
+    "prefers": [
+      "E"
+    ],
     "days_off": [],
-    "max_weekly_hours": 24,
-    "min_weekly_hours": 16
+    "requests_off": [],
+    "min_weekly_hours": 16,
+    "max_weekly_hours": 24
   },
   {
     "name": "Hamid",
     "type": "part_time",
     "wage": 20.25,
     "certified": false,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [
       "D"
     ],
     "dislikes": [],
+    "prefers": [],
     "days_off": [],
-    "max_weekly_hours": 24,
-    "min_weekly_hours": 16
+    "requests_off": [],
+    "min_weekly_hours": 16,
+    "max_weekly_hours": 24
   },
   {
     "name": "Isabel",
     "type": "part_time",
     "wage": 20.25,
     "certified": false,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [],
     "dislikes": [
       "N"
     ],
+    "prefers": [],
     "days_off": [
-      "2026-01-10"
+      "2026-12-26"
     ],
-    "max_weekly_hours": 24,
-    "min_weekly_hours": 16
+    "requests_off": [],
+    "min_weekly_hours": 16,
+    "max_weekly_hours": 24
   },
   {
     "name": "Jonah",
     "type": "casual",
     "wage": 19.5,
     "certified": false,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [
       "N"
     ],
     "dislikes": [],
+    "prefers": [],
     "days_off": [
-      "2026-01-05",
-      "2026-01-06"
+      "2026-12-21",
+      "2026-12-22"
     ],
+    "requests_off": [],
     "max_weekly_hours": 40
   },
   {
@@ -126,12 +184,18 @@
     "type": "casual",
     "wage": 19.5,
     "certified": true,
+    "homes": [
+      "Maple House",
+      "Birch House"
+    ],
     "no_shifts": [],
     "dislikes": [],
+    "prefers": [],
     "days_off": [
-      "2026-01-15",
-      "2026-01-16"
+      "2026-12-31",
+      "2027-01-01"
     ],
+    "requests_off": [],
     "max_weekly_hours": 40
   },
   {
@@ -139,11 +203,135 @@
     "type": "casual",
     "wage": 19.25,
     "certified": false,
+    "homes": [
+      "Maple House"
+    ],
     "no_shifts": [
       "D"
     ],
     "dislikes": [],
+    "prefers": [],
     "days_off": [],
+    "requests_off": [],
+    "max_weekly_hours": 32
+  },
+  {
+    "name": "Mekdes",
+    "type": "full_time",
+    "wage": 22.6,
+    "certified": true,
+    "homes": [
+      "Birch House"
+    ],
+    "no_shifts": [],
+    "dislikes": [],
+    "prefers": [
+      "D"
+    ],
+    "days_off": [],
+    "requests_off": []
+  },
+  {
+    "name": "Noah",
+    "type": "full_time",
+    "wage": 22.1,
+    "certified": true,
+    "homes": [
+      "Birch House"
+    ],
+    "no_shifts": [],
+    "dislikes": [
+      "N"
+    ],
+    "prefers": [],
+    "days_off": [],
+    "requests_off": [
+      "2026-12-24"
+    ]
+  },
+  {
+    "name": "Olivia",
+    "type": "full_time",
+    "wage": 21.7,
+    "certified": false,
+    "homes": [
+      "Birch House",
+      "Maple House"
+    ],
+    "no_shifts": [
+      "N"
+    ],
+    "dislikes": [],
+    "prefers": [],
+    "days_off": [],
+    "requests_off": []
+  },
+  {
+    "name": "Priya",
+    "type": "part_time",
+    "wage": 20.5,
+    "certified": true,
+    "homes": [
+      "Birch House"
+    ],
+    "no_shifts": [],
+    "dislikes": [],
+    "prefers": [],
+    "days_off": [],
+    "requests_off": [],
+    "min_weekly_hours": 16,
+    "max_weekly_hours": 24
+  },
+  {
+    "name": "Quinn",
+    "type": "part_time",
+    "wage": 20.25,
+    "certified": false,
+    "homes": [
+      "Birch House"
+    ],
+    "no_shifts": [],
+    "dislikes": [],
+    "prefers": [
+      "N"
+    ],
+    "days_off": [
+      "2026-12-31"
+    ],
+    "requests_off": [],
+    "min_weekly_hours": 16,
+    "max_weekly_hours": 24
+  },
+  {
+    "name": "Rosa",
+    "type": "casual",
+    "wage": 19.75,
+    "certified": true,
+    "homes": [
+      "Maple House",
+      "Birch House"
+    ],
+    "no_shifts": [],
+    "dislikes": [],
+    "prefers": [],
+    "days_off": [],
+    "requests_off": [],
+    "max_weekly_hours": 32
+  },
+  {
+    "name": "Sami",
+    "type": "casual",
+    "wage": 19.5,
+    "certified": false,
+    "homes": [
+      "Maple House",
+      "Birch House"
+    ],
+    "no_shifts": [],
+    "dislikes": [],
+    "prefers": [],
+    "days_off": [],
+    "requests_off": [],
     "max_weekly_hours": 32
   }
 ]

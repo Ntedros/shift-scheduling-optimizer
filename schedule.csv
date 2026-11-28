@@ -1,43 +1,137 @@
-date,weekday,shift,staff_needed,staff
-2026-01-05,Mon,D,2,Chloe; Farah
-2026-01-05,Mon,E,3,Amara; Dawit; Hamid
-2026-01-05,Mon,N,1,Ben
-2026-01-06,Tue,D,2,Chloe; Farah
-2026-01-06,Tue,E,3,Dawit; Elena; Hamid
-2026-01-06,Tue,N,1,Ben
-2026-01-07,Wed,D,2,Farah; Isabel
-2026-01-07,Wed,E,3,Amara; Chloe; Lena
-2026-01-07,Wed,N,1,Ben
-2026-01-08,Thu,D,2,Elena; Farah
-2026-01-08,Thu,E,3,Amara; Jonah; Lena
-2026-01-08,Thu,N,1,Dawit
-2026-01-09,Fri,D,2,Ben; Elena
-2026-01-09,Fri,E,3,Grace; Isabel; Lena
-2026-01-09,Fri,N,1,Dawit
-2026-01-10,Sat,D,3,Chloe; Elena; Farah
-2026-01-10,Sat,E,2,Amara; Kiran
-2026-01-10,Sat,N,1,Grace
-2026-01-11,Sun,D,3,Ben; Chloe; Elena
-2026-01-11,Sun,E,2,Amara; Lena
-2026-01-11,Sun,N,1,Dawit
-2026-01-12,Mon,D,2,Ben; Isabel
-2026-01-12,Mon,E,3,Amara; Hamid; Lena
-2026-01-12,Mon,N,1,Kiran
-2026-01-13,Tue,D,2,Farah; Isabel
-2026-01-13,Tue,E,3,Amara; Elena; Hamid
-2026-01-13,Tue,N,1,Kiran
-2026-01-14,Wed,D,2,Chloe; Farah
-2026-01-14,Wed,E,3,Amara; Elena; Lena
-2026-01-14,Wed,N,1,Kiran
-2026-01-15,Thu,D,2,Chloe; Farah
-2026-01-15,Thu,E,3,Amara; Ben; Elena
-2026-01-15,Thu,N,1,Dawit
-2026-01-16,Fri,D,2,Chloe; Farah
-2026-01-16,Fri,E,3,Ben; Elena; Lena
-2026-01-16,Fri,N,1,Grace
-2026-01-17,Sat,D,3,Amara; Chloe; Kiran
-2026-01-17,Sat,E,2,Ben; Dawit
-2026-01-17,Sat,N,1,Grace
-2026-01-18,Sun,D,3,Chloe; Elena; Farah
-2026-01-18,Sun,E,2,Ben; Lena
-2026-01-18,Sun,N,1,Kiran
+home,date,day,shift,shift name,start,end,hours,stat holiday,name
+Birch House,2026-12-21,Mon,N,Night (awake),00:00,08:00,8.0,,Kiran
+Maple House,2026-12-21,Mon,D,Day,07:00,15:00,8.0,,Amara
+Maple House,2026-12-21,Mon,D,Day,07:00,15:00,8.0,,Farah
+Birch House,2026-12-21,Mon,D,Day,08:00,16:00,8.0,,Mekdes
+Birch House,2026-12-21,Mon,M,Mid (overlap),12:00,20:00,8.0,,Olivia
+Maple House,2026-12-21,Mon,E,Evening,15:00,23:00,8.0,,Ben
+Maple House,2026-12-21,Mon,E,Evening,15:00,23:00,8.0,,Chloe
+Maple House,2026-12-21,Mon,E,Evening,15:00,23:00,8.0,,Hamid
+Birch House,2026-12-21,Mon,E,Evening,16:00,00:00,8.0,,Noah
+Maple House,2026-12-21,Mon,N,Night (awake),23:00,07:00,8.0,,Dawit
+Birch House,2026-12-22,Tue,N,Night (awake),00:00,08:00,8.0,,Priya
+Maple House,2026-12-22,Tue,D,Day,07:00,15:00,8.0,,Amara
+Maple House,2026-12-22,Tue,D,Day,07:00,15:00,8.0,,Farah
+Birch House,2026-12-22,Tue,D,Day,08:00,16:00,8.0,,Mekdes
+Birch House,2026-12-22,Tue,M,Mid (overlap),12:00,20:00,8.0,,Olivia
+Maple House,2026-12-22,Tue,E,Evening,15:00,23:00,8.0,,Ben
+Maple House,2026-12-22,Tue,E,Evening,15:00,23:00,8.0,,Elena
+Maple House,2026-12-22,Tue,E,Evening,15:00,23:00,8.0,,Isabel
+Birch House,2026-12-22,Tue,E,Evening,16:00,00:00,8.0,,Rosa
+Maple House,2026-12-22,Tue,N,Night (awake),23:00,07:00,8.0,,Dawit
+Birch House,2026-12-23,Wed,N,Night (awake),00:00,08:00,8.0,,Kiran
+Maple House,2026-12-23,Wed,D,Day,07:00,15:00,8.0,,Chloe
+Maple House,2026-12-23,Wed,D,Day,07:00,15:00,8.0,,Farah
+Birch House,2026-12-23,Wed,D,Day,08:00,16:00,8.0,,Mekdes
+Birch House,2026-12-23,Wed,M,Mid (overlap),12:00,20:00,8.0,,Olivia
+Maple House,2026-12-23,Wed,E,Evening,15:00,23:00,8.0,,Amara
+Maple House,2026-12-23,Wed,E,Evening,15:00,23:00,8.0,,Elena
+Maple House,2026-12-23,Wed,E,Evening,15:00,23:00,8.0,,Isabel
+Birch House,2026-12-23,Wed,E,Evening,16:00,00:00,8.0,,Noah
+Maple House,2026-12-23,Wed,N,Night (awake),23:00,07:00,8.0,,Grace
+Birch House,2026-12-24,Thu,N,Night (awake),00:00,08:00,8.0,,Rosa
+Maple House,2026-12-24,Thu,D,Day,07:00,15:00,8.0,,Chloe
+Maple House,2026-12-24,Thu,D,Day,07:00,15:00,8.0,,Farah
+Birch House,2026-12-24,Thu,D,Day,08:00,16:00,8.0,,Mekdes
+Birch House,2026-12-24,Thu,M,Mid (overlap),12:00,20:00,8.0,,Quinn
+Maple House,2026-12-24,Thu,E,Evening,15:00,23:00,8.0,,Dawit
+Maple House,2026-12-24,Thu,E,Evening,15:00,23:00,8.0,,Elena
+Maple House,2026-12-24,Thu,E,Evening,15:00,23:00,8.0,,Olivia
+Birch House,2026-12-24,Thu,E,Evening,16:00,00:00,8.0,,Kiran
+Maple House,2026-12-24,Thu,N,Night (awake),23:00,07:00,8.0,,Ben
+Birch House,2026-12-25,Fri,N,Night (awake),00:00,08:00,8.0,yes,Priya
+Maple House,2026-12-25,Fri,D,Day,07:00,15:00,8.0,yes,Farah
+Maple House,2026-12-25,Fri,D,Day,07:00,15:00,8.0,yes,Sami
+Birch House,2026-12-25,Fri,D,Day,08:00,16:00,8.0,yes,Noah
+Birch House,2026-12-25,Fri,M,Mid (overlap),12:00,20:00,8.0,yes,Quinn
+Maple House,2026-12-25,Fri,E,Evening,15:00,23:00,8.0,yes,Grace
+Maple House,2026-12-25,Fri,E,Evening,15:00,23:00,8.0,yes,Jonah
+Maple House,2026-12-25,Fri,E,Evening,15:00,23:00,8.0,yes,Lena
+Birch House,2026-12-25,Fri,E,Evening,16:00,00:00,8.0,yes,Kiran
+Maple House,2026-12-25,Fri,N,Night (awake),23:00,07:00,8.0,yes,Rosa
+Birch House,2026-12-26,Sat,N,Night (awake),00:00,08:00,8.0,,Priya
+Maple House,2026-12-26,Sat,D,Day,07:00,15:00,8.0,,Amara
+Maple House,2026-12-26,Sat,D,Day,07:00,15:00,8.0,,Chloe
+Maple House,2026-12-26,Sat,D,Day,07:00,15:00,8.0,,Elena
+Birch House,2026-12-26,Sat,D,Day,08:00,16:00,8.0,,Mekdes
+Maple House,2026-12-26,Sat,E,Evening,15:00,23:00,8.0,,Ben
+Maple House,2026-12-26,Sat,E,Evening,15:00,23:00,8.0,,Hamid
+Birch House,2026-12-26,Sat,E,Evening,16:00,00:00,8.0,,Noah
+Maple House,2026-12-26,Sat,N,Night (awake),23:00,07:00,8.0,,Dawit
+Birch House,2026-12-27,Sun,N,Night (awake),00:00,08:00,8.0,,Kiran
+Maple House,2026-12-27,Sun,D,Day,07:00,15:00,8.0,,Amara
+Maple House,2026-12-27,Sun,D,Day,07:00,15:00,8.0,,Elena
+Maple House,2026-12-27,Sun,D,Day,07:00,15:00,8.0,,Olivia
+Birch House,2026-12-27,Sun,D,Day,08:00,16:00,8.0,,Rosa
+Maple House,2026-12-27,Sun,E,Evening,15:00,23:00,8.0,,Ben
+Maple House,2026-12-27,Sun,E,Evening,15:00,23:00,8.0,,Chloe
+Birch House,2026-12-27,Sun,E,Evening,16:00,00:00,8.0,,Noah
+Maple House,2026-12-27,Sun,N,Night (awake),23:00,07:00,8.0,,Dawit
+Birch House,2026-12-28,Mon,N,Night (awake),00:00,08:00,8.0,,Kiran
+Maple House,2026-12-28,Mon,D,Day,07:00,15:00,8.0,,Amara
+Maple House,2026-12-28,Mon,D,Day,07:00,15:00,8.0,,Elena
+Birch House,2026-12-28,Mon,D,Day,08:00,16:00,8.0,,Mekdes
+Birch House,2026-12-28,Mon,M,Mid (overlap),12:00,20:00,8.0,,Olivia
+Maple House,2026-12-28,Mon,E,Evening,15:00,23:00,8.0,,Ben
+Maple House,2026-12-28,Mon,E,Evening,15:00,23:00,8.0,,Chloe
+Maple House,2026-12-28,Mon,E,Evening,15:00,23:00,8.0,,Lena
+Birch House,2026-12-28,Mon,E,Evening,16:00,00:00,8.0,,Priya
+Maple House,2026-12-28,Mon,N,Night (awake),23:00,07:00,8.0,,Rosa
+Birch House,2026-12-29,Tue,N,Night (awake),00:00,08:00,8.0,,Kiran
+Maple House,2026-12-29,Tue,D,Day,07:00,15:00,8.0,,Amara
+Maple House,2026-12-29,Tue,D,Day,07:00,15:00,8.0,,Elena
+Birch House,2026-12-29,Tue,D,Day,08:00,16:00,8.0,,Mekdes
+Birch House,2026-12-29,Tue,M,Mid (overlap),12:00,20:00,8.0,,Olivia
+Maple House,2026-12-29,Tue,E,Evening,15:00,23:00,8.0,,Ben
+Maple House,2026-12-29,Tue,E,Evening,15:00,23:00,8.0,,Chloe
+Maple House,2026-12-29,Tue,E,Evening,15:00,23:00,8.0,,Hamid
+Birch House,2026-12-29,Tue,E,Evening,16:00,00:00,8.0,,Noah
+Maple House,2026-12-29,Tue,N,Night (awake),23:00,07:00,8.0,,Grace
+Birch House,2026-12-30,Wed,N,Night (awake),00:00,08:00,8.0,,Rosa
+Maple House,2026-12-30,Wed,D,Day,07:00,15:00,8.0,,Elena
+Maple House,2026-12-30,Wed,D,Day,07:00,15:00,8.0,,Farah
+Birch House,2026-12-30,Wed,D,Day,08:00,16:00,8.0,,Kiran
+Birch House,2026-12-30,Wed,M,Mid (overlap),12:00,20:00,8.0,,Quinn
+Maple House,2026-12-30,Wed,E,Evening,15:00,23:00,8.0,,Amara
+Maple House,2026-12-30,Wed,E,Evening,15:00,23:00,8.0,,Chloe
+Maple House,2026-12-30,Wed,E,Evening,15:00,23:00,8.0,,Hamid
+Birch House,2026-12-30,Wed,E,Evening,16:00,00:00,8.0,,Noah
+Maple House,2026-12-30,Wed,N,Night (awake),23:00,07:00,8.0,,Ben
+Birch House,2026-12-31,Thu,N,Night (awake),00:00,08:00,8.0,,Rosa
+Maple House,2026-12-31,Thu,D,Day,07:00,15:00,8.0,,Farah
+Maple House,2026-12-31,Thu,D,Day,07:00,15:00,8.0,,Isabel
+Birch House,2026-12-31,Thu,D,Day,08:00,16:00,8.0,,Mekdes
+Birch House,2026-12-31,Thu,M,Mid (overlap),12:00,20:00,8.0,,Olivia
+Maple House,2026-12-31,Thu,E,Evening,15:00,23:00,8.0,,Amara
+Maple House,2026-12-31,Thu,E,Evening,15:00,23:00,8.0,,Chloe
+Maple House,2026-12-31,Thu,E,Evening,15:00,23:00,8.0,,Elena
+Birch House,2026-12-31,Thu,E,Evening,16:00,00:00,8.0,,Noah
+Maple House,2026-12-31,Thu,N,Night (awake),23:00,07:00,8.0,,Ben
+Birch House,2027-01-01,Fri,N,Night (awake),00:00,08:00,8.0,yes,Rosa
+Maple House,2027-01-01,Fri,D,Day,07:00,15:00,8.0,yes,Farah
+Maple House,2027-01-01,Fri,D,Day,07:00,15:00,8.0,yes,Sami
+Birch House,2027-01-01,Fri,D,Day,08:00,16:00,8.0,yes,Priya
+Birch House,2027-01-01,Fri,M,Mid (overlap),12:00,20:00,8.0,yes,Quinn
+Maple House,2027-01-01,Fri,E,Evening,15:00,23:00,8.0,yes,Dawit
+Maple House,2027-01-01,Fri,E,Evening,15:00,23:00,8.0,yes,Jonah
+Maple House,2027-01-01,Fri,E,Evening,15:00,23:00,8.0,yes,Lena
+Birch House,2027-01-01,Fri,E,Evening,16:00,00:00,8.0,yes,Noah
+Maple House,2027-01-01,Fri,N,Night (awake),23:00,07:00,8.0,yes,Grace
+Birch House,2027-01-02,Sat,N,Night (awake),00:00,08:00,8.0,,Kiran
+Maple House,2027-01-02,Sat,D,Day,07:00,15:00,8.0,,Farah
+Maple House,2027-01-02,Sat,D,Day,07:00,15:00,8.0,,Isabel
+Maple House,2027-01-02,Sat,D,Day,07:00,15:00,8.0,,Olivia
+Birch House,2027-01-02,Sat,D,Day,08:00,16:00,8.0,,Mekdes
+Maple House,2027-01-02,Sat,E,Evening,15:00,23:00,8.0,,Dawit
+Maple House,2027-01-02,Sat,E,Evening,15:00,23:00,8.0,,Lena
+Birch House,2027-01-02,Sat,E,Evening,16:00,00:00,8.0,,Noah
+Maple House,2027-01-02,Sat,N,Night (awake),23:00,07:00,8.0,,Grace
+Birch House,2027-01-03,Sun,N,Night (awake),00:00,08:00,8.0,,Kiran
+Maple House,2027-01-03,Sun,D,Day,07:00,15:00,8.0,,Chloe
+Maple House,2027-01-03,Sun,D,Day,07:00,15:00,8.0,,Farah
+Maple House,2027-01-03,Sun,D,Day,07:00,15:00,8.0,,Olivia
+Birch House,2027-01-03,Sun,D,Day,08:00,16:00,8.0,,Mekdes
+Maple House,2027-01-03,Sun,E,Evening,15:00,23:00,8.0,,Amara
+Maple House,2027-01-03,Sun,E,Evening,15:00,23:00,8.0,,Elena
+Birch House,2027-01-03,Sun,E,Evening,16:00,00:00,8.0,,Priya
+Maple House,2027-01-03,Sun,N,Night (awake),23:00,07:00,8.0,,Ben

@@ -1,52 +1,88 @@
 {
-  "home": "Example 24/7 group home (sample data)",
-  "start_date": "2026-01-05",
+  "start_date": "2026-12-21",
   "weeks": 2,
-  "shifts": [
+  "homes": [
     {
-      "code": "D",
-      "name": "Day",
-      "start": "07:00",
-      "hours": 8
+      "name": "Maple House",
+      "certified_needed": 1,
+      "shifts": [
+        {
+          "code": "D",
+          "name": "Day",
+          "start": "07:00",
+          "hours": 8,
+          "weekday": 2,
+          "weekend": 3
+        },
+        {
+          "code": "E",
+          "name": "Evening",
+          "start": "15:00",
+          "hours": 8,
+          "weekday": 3,
+          "weekend": 2
+        },
+        {
+          "code": "N",
+          "name": "Night (awake)",
+          "start": "23:00",
+          "hours": 8,
+          "weekday": 1,
+          "weekend": 1
+        }
+      ]
     },
     {
-      "code": "E",
-      "name": "Evening",
-      "start": "15:00",
-      "hours": 8
-    },
-    {
-      "code": "N",
-      "name": "Night (awake)",
-      "start": "23:00",
-      "hours": 8
+      "name": "Birch House",
+      "certified_needed": 1,
+      "shifts": [
+        {
+          "code": "D",
+          "name": "Day",
+          "start": "08:00",
+          "hours": 8,
+          "weekday": 1,
+          "weekend": 1
+        },
+        {
+          "code": "M",
+          "name": "Mid (overlap)",
+          "start": "12:00",
+          "hours": 8,
+          "weekday": 1,
+          "weekend": 0,
+          "certified": 0
+        },
+        {
+          "code": "E",
+          "name": "Evening",
+          "start": "16:00",
+          "hours": 8,
+          "weekday": 1,
+          "weekend": 1
+        },
+        {
+          "code": "N",
+          "name": "Night (awake)",
+          "start": "00:00",
+          "hours": 8,
+          "weekday": 1,
+          "weekend": 1
+        }
+      ]
     }
   ],
-  "staff_needed": {
-    "weekday": {
-      "D": 2,
-      "E": 3,
-      "N": 1
-    },
-    "weekend": {
-      "D": 3,
-      "E": 2,
-      "N": 1
-    }
-  },
-  "certified_needed_per_shift": 1,
   "rules": {
+    "standard_daily_hours": 8,
     "standard_weekly_hours": 40,
     "overtime_multiplier": 1.5,
+    "averaging_agreement": false,
     "weekly_rest_hours": 36,
-    "no_back_to_back_shifts": true,
+    "min_rest_hours": 8,
+    "quick_return_hours": 16,
+    "max_shifts_per_day": 1,
     "max_consecutive_days": 6,
-    "full_time_guaranteed_hours": 40
-  },
-  "penalties": {
-    "uncovered_shift": 1000000,
-    "missing_certified_staff": 1000000,
-    "disliked_shift": 1500,
-    "quick_return": 1000
+    "full_time_guaranteed_hours": 40,
+    "holiday_premium": 0.5
   }
 }

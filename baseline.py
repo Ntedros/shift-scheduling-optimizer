@@ -1,75 +1,63 @@
-"""A simple "by hand" scheduler to compare against.
+"""A coordinator-style schedule to compare against.
 
-It goes through the shifts in time order. For each one it picks, in this order:
-full-time staff first, then part-time, then casual; within each group, whoever
-has the fewest hours so far this week. It skips anyone who would break an
-obvious rule right now. It never looks ahead, so it can't see overtime or
-weekly rest problems coming. That is roughly how a careful coordinator fills a
-schedule from a spreadsheet.
+It fills shifts in time order, the way many schedules are built by hand:
+certified staff first when a shift needs one, then full-time, part-time and casual
+staff, with the fewest hours so far first. It checks availability, overlaps,
+minimum rest, shifts per day, days in a row and max hours as it goes, but it never
+looks ahead, so weekly rest and overtime can slip.
 """
 
 from __future__ import annotations
 
-from roster import Problem
+from roster import QH, Problem, conflicts
+
+RANK = {"full_time": 0, "part_time": 1, "casual": 2}
 
 
-def greedy_schedule(problem: Problem) -> dict[int, list[str]]:
-    rules, spd = problem.config["rules"], problem.shifts_per_day
-    works = {s.name: set() for s in problem.staff}
-    schedule: dict[int, list[str]] = {}
+def greedy_schedule(problem: Problem) -> dict:
+    rules = problem.rules
+    schedule = {s.id: [] for s in problem.slots}
+    worked = {p.name: [] for p in problem.staff}
+    hours = {(p.name, wk): 0 for p in problem.staff for wk in range(problem.weeks)}
 
-    def week_hours(name: str, week: int) -> int:
-        return sum(
-            problem.slots[t].hours
-            for t in works[name]
-            if problem.week_of(problem.slots[t]) == week
-        )
-
-    def days_in_a_row_if_added(name: str, day: int) -> int:
-        run, d = 1, day - 1
-        while d >= 0 and any(d * spd + k in works[name] for k in range(spd)):
+    def can_take(p, slot) -> bool:
+        if not p.available(slot) or p.name in schedule[slot.id]:
+            return False
+        mine = worked[p.name]
+        if any(conflicts(problem, a, slot) for a in mine):
+            return False
+        if sum(1 for a in mine if a.day == slot.day) >= rules["max_shifts_per_day"]:
+            return False
+        days = {a.day for a in mine} | {slot.day}
+        run, d = 1, slot.day - 1
+        while d in days:
             run, d = run + 1, d - 1
-        return run
+        d = slot.day + 1
+        while d in days:
+            run, d = run + 1, d + 1
+        if run > rules["max_consecutive_days"]:
+            return False
+        cap = p.max_weekly_hours
+        return cap is None or hours[p.name, slot.week] + slot.length <= cap * QH
 
     for slot in problem.slots:
-        chosen: list[str] = []
-        for need_certified in (True, False):  # place one certified person first
-            candidates = []
-            for s in problem.staff:
-                if s.name in chosen or not s.available(slot):
-                    continue
-                if need_certified and not s.certified:
-                    continue
-                if any(slot.day * spd + k in works[s.name] for k in range(spd)):
-                    continue  # already working today
-                if (
-                    rules["no_back_to_back_shifts"]
-                    and (slot.index - 1) in works[s.name]
-                ):
-                    continue
-                if (
-                    days_in_a_row_if_added(s.name, slot.day)
-                    > rules["max_consecutive_days"]
-                ):
-                    continue
-                week = problem.week_of(slot)
-                if (
-                    s.max_weekly_hours is not None
-                    and week_hours(s.name, week) + slot.hours > s.max_weekly_hours
-                ):
-                    continue
-                candidates.append(s)
-            rank = {"full_time": 0, "part_time": 1, "casual": 2}
-            candidates.sort(
-                key=lambda s: (
-                    rank[s.type],
-                    week_hours(s.name, problem.week_of(slot)),
-                    s.wage,
+        for _seat in range(slot.needed):
+            have_cert = sum(1 for n in schedule[slot.id] if problem.staff_by_name()[n].certified)
+            need_cert = have_cert < slot.certified_needed
+            options = [p for p in problem.staff if can_take(p, slot)]
+            if not options:
+                break
+            options.sort(
+                key=lambda p: (
+                    0 if (p.certified or not need_cert) else 1,
+                    RANK[p.type],
+                    hours[p.name, slot.week],
+                    p.wage,
+                    p.name,
                 )
             )
-            take = 1 if need_certified else slot.needed - len(chosen)
-            for s in candidates[: max(take, 0)]:
-                chosen.append(s.name)
-                works[s.name].add(slot.index)
-        schedule[slot.index] = chosen
+            pick = options[0]
+            schedule[slot.id].append(pick.name)
+            worked[pick.name].append(slot)
+            hours[pick.name, slot.week] += slot.length
     return schedule

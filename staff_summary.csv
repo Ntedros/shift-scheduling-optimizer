@@ -1,13 +1,20 @@
-staff,type,hours_by_week,overtime_hours,disliked_shifts,quick_returns,cost
-Amara,full_time,40 / 40,0,0,0,1960.00
-Ben,full_time,40 / 40,0,0,0,1900.00
-Chloe,full_time,40 / 40,0,0,0,1832.00
-Dawit,full_time,40 / 16,0,0,0,1254.40
-Elena,full_time,40 / 40,0,0,0,1744.00
-Farah,full_time,40 / 40,0,0,0,1720.00
-Grace,part_time,16 / 16,0,0,0,664.00
-Hamid,part_time,16 / 16,0,0,0,648.00
-Isabel,part_time,16 / 16,0,0,0,648.00
-Jonah,casual,8 / 0,0,0,0,156.00
-Kiran,casual,8 / 40,0,0,0,936.00
-Lena,casual,32 / 32,0,0,0,1232.00
+name,type,home,shifts,week 1 hours,week 2 hours,overtime hours,stat holiday hours,idle paid hours,weekend shifts,night shifts,disliked,requests broken,cost ($)
+Amara,full-time,Maple House,10,40.0,40.0,0.0,0.0,0.0,3,0,0,0,1960.0
+Ben,full-time,Maple House,10,40.0,40.0,0.0,0.0,0.0,3,4,0,0,1900.0
+Chloe,full-time,Maple House,10,40.0,40.0,0.0,0.0,0.0,3,0,0,0,1832.0
+Dawit,full-time,Maple House,7,40.0,16.0,0.0,8.0,0.0,3,4,0,0,1344.0
+Elena,full-time,Maple House,10,40.0,40.0,0.0,0.0,0.0,3,0,0,0,1744.0
+Farah,full-time,Maple House,10,40.0,40.0,0.0,16.0,0.0,2,0,0,0,1892.0
+Grace,part-time,Maple House,5,16.0,24.0,0.0,16.0,0.0,1,4,0,0,996.0
+Hamid,part-time,Maple House,4,16.0,16.0,0.0,0.0,0.0,1,0,0,0,648.0
+Isabel,part-time,Maple House,4,16.0,16.0,0.0,0.0,0.0,1,0,0,0,648.0
+Jonah,casual,Maple House,2,8.0,8.0,0.0,16.0,0.0,0,0,0,0,468.0
+Kiran,casual,"Maple House, Birch House",10,40.0,40.0,0.0,8.0,0.0,3,7,0,0,1638.0
+Lena,casual,Maple House,4,8.0,24.0,0.0,16.0,0.0,1,0,0,0,770.0
+Mekdes,full-time,Birch House,10,40.0,40.0,0.0,0.0,0.0,3,0,0,0,1808.0
+Noah,full-time,Birch House,10,40.0,40.0,0.0,16.0,0.0,3,0,0,0,1944.8
+Olivia,full-time,"Birch House, Maple House",10,40.0,40.0,0.0,0.0,0.0,3,0,0,0,1736.0
+Priya,part-time,Birch House,6,24.0,24.0,0.0,16.0,0.0,2,3,0,0,1148.0
+Quinn,part-time,Birch House,4,16.0,16.0,0.0,16.0,0.0,0,0,0,0,810.0
+Rosa,casual,"Maple House, Birch House",8,32.0,32.0,0.0,16.0,0.0,1,6,0,0,1422.0
+Sami,casual,"Maple House, Birch House",2,8.0,8.0,0.0,16.0,0.0,0,0,0,0,468.0
