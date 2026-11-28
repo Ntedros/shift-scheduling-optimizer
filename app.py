@@ -40,10 +40,13 @@ from alerts import ICON, build_alerts, coverage, health, staff_notices
 from assistant import DEFAULT_MODEL, AIError, ClaudeProvider
 from baseline import greedy_schedule
 from free_ai import (
+    DEFAULT_CEREBRAS_MODEL,
     DEFAULT_GEMINI_MODEL,
     DEFAULT_GROQ_MODEL,
+    FALLBACK_CEREBRAS_MODEL,
     FALLBACK_GEMINI_MODEL,
     FALLBACK_GROQ_MODEL,
+    CerebrasProvider,
     GeminiProvider,
     GroqProvider,
 )
@@ -1035,16 +1038,31 @@ def groq_provider(key: str, model: str, fallback: str):
 
 
 @st.cache_resource(show_spinner=False)
+def cerebras_provider(key: str, model: str, fallback: str):
+    return CerebrasProvider(key, model, fallback)
+
+
+@st.cache_resource(show_spinner=False)
 def gemini_provider(key: str, model: str, fallback: str):
     return GeminiProvider(key, model, fallback)
 
 
 def ai_provider():
-    """Gemini (free), then Groq (free), then Claude (paid), else None. Tests can inject one."""
+    """Cerebras (free), then Gemini (free), then Groq (free), then Claude (paid), else None.
+
+    Tests can inject one.
+    """
     if SS.get("_ai_provider") is not None:
         return SS["_ai_provider"]
     if SS.get("_ai_client") is not None:
         return ClaudeProvider(SS["_ai_client"], "test")
+    cerebras_key = secret("CEREBRAS_API_KEY")
+    if cerebras_key:
+        return cerebras_provider(
+            cerebras_key,
+            secret("CEREBRAS_MODEL", DEFAULT_CEREBRAS_MODEL),
+            secret("CEREBRAS_FALLBACK_MODEL", FALLBACK_CEREBRAS_MODEL),
+        )
     gemini_key = secret("GEMINI_API_KEY")
     if gemini_key:
         return gemini_provider(
@@ -1089,8 +1107,8 @@ with tab_ask:
         st.info("Build a schedule first, then ask away.")
     elif provider is None:
         st.info(
-            "**The AI assistant is off.** The app owner can turn it on for free by adding a `GEMINI_API_KEY` "
-            "(from Google AI Studio) to the app's secrets. Everything else in the app works without it."
+            "**The AI assistant is off.** The app owner can turn it on for free by adding a `CEREBRAS_API_KEY` "
+            "(from cloud.cerebras.ai) to the app's secrets. Everything else in the app works without it."
         )
         st.caption("Things you'll be able to ask: " + " · ".join(f"“{e}”" for e in EXAMPLES))
     else:

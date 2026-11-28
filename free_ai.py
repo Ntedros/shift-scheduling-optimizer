@@ -1,4 +1,4 @@
-"""Free AI providers (Google Gemini and Groq) through their OpenAI-compatible APIs.
+"""Free AI providers (Cerebras, Google Gemini and Groq) through their OpenAI-compatible APIs.
 
 Both use the same schedule tools and safety rules as the Claude version. Free plans have tight
 per-minute limits, so this keeps prompts small, trims tool results harder, and if one model is
@@ -28,6 +28,9 @@ from roster import Problem
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 FALLBACK_GROQ_MODEL = "openai/gpt-oss-20b"
+CEREBRAS_URL = "https://api.cerebras.ai/v1/chat/completions"
+DEFAULT_CEREBRAS_MODEL = "gpt-oss-120b"
+FALLBACK_CEREBRAS_MODEL = "qwen-3.8-27b"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite"
@@ -211,5 +214,20 @@ class GeminiProvider(OpenAICompatProvider):
 
     def __init__(
         self, key: str, model: str = DEFAULT_GEMINI_MODEL, fallback: str | None = FALLBACK_GEMINI_MODEL, **kw
+    ):
+        super().__init__(key, model, fallback, **kw)
+
+
+class CerebrasProvider(OpenAICompatProvider):
+    label = "Cerebras (free)"
+    service = "Cerebras"
+    url = CEREBRAS_URL
+    # The free tier allows about 5 requests a minute per model, so pause a little longer before
+    # trying the backup model. gpt-oss thinks before answering, and that counts toward max_tokens.
+    retry_pause = 2.0
+    max_tokens = 2048
+
+    def __init__(
+        self, key: str, model: str = DEFAULT_CEREBRAS_MODEL, fallback: str | None = FALLBACK_CEREBRAS_MODEL, **kw
     ):
         super().__init__(key, model, fallback, **kw)

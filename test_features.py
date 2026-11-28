@@ -293,7 +293,7 @@ def test_unknown_person_and_zip(built):
 
 # ------------------------------------------------------------ Groq (free) provider, with a fake HTTP server
 from assistant import AIError  # noqa: E402
-from free_ai import GEMINI_URL, GROQ_URL, GeminiProvider, GroqProvider  # noqa: E402
+from free_ai import CEREBRAS_URL, GEMINI_URL, GROQ_URL, CerebrasProvider, GeminiProvider, GroqProvider  # noqa: E402
 
 
 def groq_reply(content=None, calls=None):
@@ -494,3 +494,33 @@ def test_time_budget_stops_long_conversations(built):
     prov.time_budget = -1
     out = prov.ask(p, sched, [], "loop")
     assert "stopped" in out["reply"]
+
+
+def cerebras(script, **kw):
+    fake = FakeGroq(script, url=CEREBRAS_URL)
+    prov = CerebrasProvider("csk_test_key", transport=httpx.MockTransport(fake), **kw)
+    prov.retry_pause = 0
+    return prov, fake
+
+
+def test_cerebras_tool_loop_and_fallback(built):
+    p, sched = built
+    prov, fake = cerebras([429, groq_reply(calls=[("get_overview", {})]), groq_reply("Nobody is over 40 hours.")])
+    out = prov.ask(p, sched, [], "Anyone near overtime?")
+    assert out["reply"] == "Nobody is over 40 hours."
+    assert fake.requests[0]["model"] == "gpt-oss-120b" and fake.requests[1]["model"] == "qwen-3.8-27b"
+    assert prov.label == "Cerebras (free)"
+    assert "reasoning_effort" not in fake.requests[0]
+    # every tool call gets exactly one answer, which Cerebras checks strictly
+    last = fake.requests[-1]["messages"]
+    ids = [c["id"] for m in last if m["role"] == "assistant" for c in m.get("tool_calls", [])]
+    answered = [m["tool_call_id"] for m in last if m["role"] == "tool"]
+    assert ids == answered
+
+
+def test_cerebras_bad_key(built):
+    p, sched = built
+    prov, _ = cerebras([401])
+    with pytest.raises(AIError) as exc:
+        prov.ask(p, sched, [], "Hi")
+    assert "Cerebras key isn't valid" in str(exc.value) and "csk_" not in str(exc.value)

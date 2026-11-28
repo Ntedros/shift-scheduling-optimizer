@@ -80,6 +80,7 @@ def test_ai_off_without_key(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("CEREBRAS_API_KEY", raising=False)
     at = build(fresh())
     assert any("AI assistant is off" in i.value for i in at.info)
 
