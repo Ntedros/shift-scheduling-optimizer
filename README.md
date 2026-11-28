@@ -6,6 +6,23 @@ Scheduling 24/7 care by hand in a spreadsheet is slow, and it's easy to miss ove
 
 ![Optimized roster](roster.png)
 
+## Web app
+
+A browser app lets a coordinator edit the team and rules, press **Build schedule**, and download the results, with no coding needed.
+
+![Web app](app_screenshot.png)
+
+- Edit staff in a table: contract type, wage, certification, shifts they can't work or dislike, days off, minimum and maximum hours
+- Change staffing levels for weekdays and weekends, the weekly rest rule (24 or 36 hours), back-to-back shifts, days in a row, and guaranteed hours
+- See cost, overtime, rule problems and the colour-coded roster, compared with a coordinator-style schedule
+- Download the shift list and hours as CSV, and the roster as PNG
+- If the team can't cover every shift, the app says exactly which shifts are short instead of crashing
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
 ## Results on the sample home
 
 12 staff, 3 shifts a day, 2 weeks (42 shifts, 84 staff positions to fill). The optimizer is compared with a **coordinator-style schedule**: fill each shift in order, full-time staff first, then part-time, then casual, without looking ahead.
@@ -57,7 +74,9 @@ Every schedule, optimized or not, is then checked by a **separate rule checker**
 | `optimizer.py` | The OR-Tools CP-SAT model |
 | `baseline.py` | The coordinator-style scheduler used for comparison |
 | `schedule.py` | Command-line tool: solves, compares, and writes the outputs |
+| `app.py` | Streamlit web app |
 | `test_scheduler.py` | 15 tests: each rule, the overtime math, gaps, and the optimizer itself |
+| `test_app.py` | 3 tests that run the web app headlessly: it loads, it builds a schedule, and it handles impossible settings |
 
 ## Run it
 
@@ -90,8 +109,9 @@ Edit `config.json` for your shifts, staffing levels and rules, and `staff.json` 
 - [ ] Fairness: share weekend and night shifts evenly
 - [ ] Shift swaps and call-in replacements, rescheduling only what changed
 - [ ] 12-hour and split shifts
-- [ ] A simple web interface for coordinators
+- [x] A simple web interface for coordinators
+- [ ] Host the app online
 
 ## Tech
 
-`Python` `Google OR-Tools` `CP-SAT` `constraint programming` `optimization` `matplotlib` `pytest`
+`Python` `Google OR-Tools` `CP-SAT` `constraint programming` `optimization` `Streamlit` `pandas` `matplotlib` `pytest`

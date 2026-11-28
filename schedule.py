@@ -73,6 +73,13 @@ def write_summary(result: dict, path: Path) -> None:
 
 
 def plot_roster(problem: Problem, schedule: dict, path: Path) -> None:
+    fig = roster_figure(problem, schedule)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def roster_figure(problem: Problem, schedule: dict):
+    """Colour-coded roster chart (returns a matplotlib figure)."""
     names = [s.name for s in problem.staff]
     codes = list(SHIFT_COLORS)
     grid = [[0] * problem.days for _ in names]
@@ -129,13 +136,12 @@ def plot_roster(problem: Problem, schedule: dict, path: Path) -> None:
     ax.tick_params(which="both", length=0)
     for week in range(1, problem.config["weeks"]):
         ax.axvline(week * 7 - 0.5, color="#c0392b", lw=1.5)
-    ax.set_title(
-        "Optimized roster: D = Day 07:00, E = Evening 15:00, N = Night 23:00",
-        fontsize=10,
+    shift_names = ", ".join(
+        f"{s['code']} = {s['name']} {s['start']}" for s in problem.config["shifts"]
     )
+    ax.set_title(f"Optimized roster: {shift_names}", fontsize=10)
     fig.tight_layout()
-    fig.savefig(path, dpi=150)
-    plt.close(fig)
+    return fig
 
 
 def comparison_table(opt: dict, base: dict, solve_info: dict) -> str:

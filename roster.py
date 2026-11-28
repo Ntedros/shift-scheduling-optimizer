@@ -83,7 +83,15 @@ def load_problem(
     config_path: Path = ROOT / "config.json", staff_path: Path = ROOT / "staff.json"
 ) -> Problem:
     config = json.loads(Path(config_path).read_text())
-    staff = [Staff(**s) for s in json.loads(Path(staff_path).read_text())]
+    return problem_from_data(config, json.loads(Path(staff_path).read_text()))
+
+
+def problem_from_data(config: dict, staff_records: list[dict]) -> Problem:
+    """Build a problem from plain Python data (used by the web app)."""
+    staff = [Staff(**s) for s in staff_records]
+    names = [s.name for s in staff]
+    if len(set(names)) != len(names):
+        raise ValueError("Each staff member needs a unique name.")
     return Problem(config, staff, build_slots(config))
 
 
