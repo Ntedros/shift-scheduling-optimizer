@@ -1,5 +1,7 @@
 # 24/7 Staff Scheduling Optimizer
 
+**[Try the live app](https://naod-shift-scheduler.streamlit.app)**
+
 Builds a two-week schedule for a 24/7 group home that covers every shift, follows Manitoba employment standards, respects each person's contract and availability, and keeps labour cost as low as possible. It uses **Google OR-Tools** (the CP-SAT constraint solver) in Python.
 
 Scheduling 24/7 care by hand in a spreadsheet is slow, and it's easy to miss overtime or rest rules until payroll catches them. This tool finds the best schedule in under a second and checks it against every rule.
@@ -110,7 +112,7 @@ Edit `config.json` for your shifts, staffing levels and rules, and `staff.json` 
 - [ ] Shift swaps and call-in replacements, rescheduling only what changed
 - [ ] 12-hour and split shifts
 - [x] A simple web interface for coordinators
-- [ ] Host the app online
+- [x] Host the app online ([live app](https://naod-shift-scheduler.streamlit.app))
 
 ## Tech
 
