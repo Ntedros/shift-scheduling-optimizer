@@ -14,12 +14,14 @@ Scheduling 24/7 care by hand in a spreadsheet is slow, and it's easy to miss ove
 |---|---|
 | **Setup** | Add homes. Design your own shifts: any start time, 1 to 16 hours, overlapping shifts, different staffing on weekdays and weekends. Set the rules. Review Manitoba stat holidays in the period. Tune priorities. |
 | **Team** | Edit staff in a table or upload a CSV or Excel file: contract type, wage, certification, which homes they work at, shifts they can't work, dislike or prefer, approved leave, day-off requests, min and max hours. |
-| **Schedule** | Build the schedule. Change it in an **editable grid** (click a name) or by **drag and drop** (move people between shifts one day at a time). Cost and rules are re-checked instantly. Your changes are locked, and **Re-optimize the rest** rebuilds everything else around them. Undo any change. |
+| **Schedule** | A **week board** like a modern scheduling app: everyone down the side, days across, colour-coded shift chips (day, mid, evening, night), open shifts at the top, approved leave and day-off requests, stat holidays, locks, hours against each person's target, and daily totals. Filter by home, week or person. Change it in an **editable grid** (click a name) or by **drag and drop** (move people between shifts one day at a time). Cost and rules are re-checked instantly. Your changes are locked, and **Re-optimize the rest** rebuilds everything else around them. Undo any change. |
+| **✨ Ask the scheduler** | Chat with an AI assistant (Claude) about the live schedule: "Who can cover Ben's evening?", "Is anyone close to overtime?". It looks everything up with tools, checks cost and rules, and can **suggest** changes. Nothing changes until you press Apply. |
+| **🧪 What-if** | Try a change before you commit: hire staff, add or remove staff on a shift, switch a home to 12-hour shifts, turn on an averaging agreement, change weekly rest or max days in a row, or change wages. The app rebuilds the schedule behind the scenes and compares cost, overtime, coverage, idle hours and rule problems side by side. Keep up to 4 scenarios and adopt the best one. |
 | **Sick calls and swaps** | Someone calls in sick: see every possible replacement ranked by cost and rule problems, or let the app refill the gap with **the fewest changes** to everyone else's schedule. Check a shift swap before you make it. |
 | **Oversight panel** (sidebar, always visible) | Health status, coverage, cost and overtime at a glance. Alerts sorted into "needs fixing", "worth a look" and "FYI": uncovered shifts, missing certified staff, rule breaks, overtime, people at the overtime line, broken day-off requests, idle paid hours, uneven weekends, stat holidays. One click fixes problems automatically. A pop-up after every change shows what it did to cost and rules. An activity log keeps track of every change. |
 | **Dashboard** | Every alert in one table (downloadable), coverage by day for each home, cost by home and week, where the money goes, hours per person, and how evenly weekends and nights are shared. Compared with a coordinator-style schedule. |
-| **Notify staff** | Publish the schedule when it's final. After that, the app tracks every change and writes a ready-to-send message for each person affected: which shifts they gained and lost. Copy them or download them all. Nothing is sent automatically. |
-| **Save and export** | Excel workbook (a sheet per home, a by-person view, hours and cost), CSV, roster chart, a printable schedule for each person, and a project file to pick up later. |
+| **Notify staff** | Publish the schedule when it's final. After that, the app tracks every change and writes a ready-to-send message for each person affected: which shifts they gained and lost, plus an updated calendar file. Copy them or download them all. Nothing is sent automatically. |
+| **Save and export** | Excel workbook (a sheet per home, a by-person view, hours and cost), CSV, roster chart, a printable schedule for each person, **calendar files (.ics)** that drop shifts into Google, Apple or Outlook calendars (one per person or a zip for everyone), and a project file to pick up later. |
 
 ![Drag and drop](app_drag_drop.png)
 
@@ -73,11 +75,36 @@ Every schedule, optimized or edited by hand, is checked by a **separate rule che
 | `optimizer.py` | The CP-SAT model, with locks and minimal-change re-solves |
 | `baseline.py` | The coordinator-style scheduler used for comparison |
 | `alerts.py` | Oversight alerts, health status, coverage, and change notices for staff |
+| `ui.py` | The app's look: theme, header, and the week board |
+| `.streamlit/config.toml` | Colour theme |
+| `assistant.py` | The AI assistant: tools on the live schedule, input checks, the tool loop and friendly errors |
+| `whatif.py` | What-if scenarios: apply changes, rebuild and compare |
+| `ics_export.py` | Calendar files (RFC 5545, Winnipeg time, stable IDs) |
 | `actions.py` | Grids, cover suggestions, sick calls, swaps, Excel and printable exports |
 | `schedule.py` | Command-line tool and roster chart |
 | `app.py` | Streamlit web app |
 | `test_scheduler.py` | 25 tests: holidays, custom shifts, each rule, overtime math, the optimizer, locks, sick calls, exports, alerts and notices |
-| `test_app.py` | 6 tests that run the web app headlessly: build, every view, lock and re-optimize, a sick call, publish and change tracking |
+| `test_features.py` | 23 tests for the assistant (with a fake AI, no network: tool use, bad inputs, loop limit, never auto-applying, error messages), what-if scenarios (including bad and impossible ones) and calendar files (checked with a real calendar parser) |
+| `test_app.py` | 10 tests that run the web app headlessly: build, every view, lock and re-optimize, a sick call, publish and change tracking, AI off, AI suggest-then-apply, the question limit, and a what-if adopt |
+
+## Turning on the AI assistant
+
+The assistant is optional. Without a key the app works fully and the Ask tab says the AI is off.
+
+1. Get an API key at [console.anthropic.com](https://console.anthropic.com) and set a monthly spend limit there.
+2. In Streamlit Community Cloud, open the app, then **Settings → Secrets**, and paste:
+
+```toml
+ANTHROPIC_API_KEY = "your key here"
+# optional
+ANTHROPIC_MODEL = "claude-sonnet-5-5"
+AI_MAX_QUESTIONS = 15        # questions per visitor per visit
+APP_PASSCODE = "pick-one"    # only people with the passcode can use the AI
+```
+
+Running locally, put the same lines in `.streamlit/secrets.toml` (never commit that file) or set environment variables.
+
+**Safety and cost.** The key is only read from secrets or the environment. It is never in the code, the page or the logs. The assistant can read the schedule and suggest changes, but it can't change anything by itself. Each visitor gets a question limit, tool loops stop after 6 steps, answers are capped in length, and errors (bad key, busy service, timeouts) show a plain message while the rest of the app keeps working. A typical question costs about 1 to 3 cents. Because the app is public, a passcode is a good idea.
 
 ## Run it
 
@@ -102,9 +129,10 @@ pytest                                # run the tests
 - [x] Fair sharing of weekends and nights
 - [x] Sick calls and swaps that change as little as possible
 - [x] Several homes sharing staff
+- [x] AI assistant, what-if scenarios and calendar files
 - [ ] Travel time between homes
 - [ ] Shift bidding: staff pick shifts in seniority order, then the optimizer fills the rest
 
 ## Tech
 
-`Python` `Google OR-Tools` `CP-SAT` `constraint programming` `optimization` `Streamlit` `pandas` `openpyxl` `matplotlib` `pytest`
+`Python` `Google OR-Tools` `Claude API` `tool use` `CP-SAT` `constraint programming` `optimization` `Streamlit` `pandas` `openpyxl` `matplotlib` `pytest`

@@ -136,6 +136,9 @@ class Staff:
     def can_work_home(self, home: str) -> bool:
         return not self.homes or home in self.homes
 
+    def can_work_home_any(self, homes: list[str]) -> bool:
+        return any(self.can_work_home(h) for h in homes)
+
     def available(self, slot: Slot) -> bool:
         return self.can_work_home(slot.home) and slot.code not in self.no_shifts and slot.date not in self.days_off
 

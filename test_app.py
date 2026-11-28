@@ -18,7 +18,7 @@ def build(at):
 
 def test_app_loads_with_sample_data():
     at = fresh()
-    assert any("Press **Build schedule**" in i.value for i in at.info)
+    assert any(b.label == "Build schedule now" for b in at.button)
 
 
 def test_build_gives_a_clean_schedule():
@@ -30,8 +30,8 @@ def test_build_gives_a_clean_schedule():
 
 def test_views_render():
     at = build(fresh())
-    for view in ["Grid", "Drag and drop", "By person", "Chart"]:
-        radio = next(r for r in at.radio if r.label == "How do you want to work?")
+    for view in ["Week board", "Edit grid", "Drag and drop", "Chart"]:
+        radio = next(r for r in at.radio if r.label == "View")
         radio.set_value(view).run()
         assert not at.exception, view
 
@@ -74,3 +74,57 @@ def test_oversight_and_publish_flow():
     at.run()
     assert not at.exception
     assert any("since you published" in w.value for w in at.sidebar.warning)
+
+
+def test_ai_off_without_key(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    at = build(fresh())
+    assert any("AI assistant is off" in i.value for i in at.info)
+
+
+def test_ai_chat_with_fake_client_stages_and_applies():
+    from test_features import FakeClient, text, tool
+
+    at = fresh()
+    build(at)
+    sched = at.session_state["schedule"]
+    sid = next(s for s, ns in sched.items() if ns)
+    home, day, code = sid.split("|")
+    who = sched[sid][0]
+    change = {"changes": [{"home": home, "date": day, "shift": code, "remove": who}], "reason": "test"}
+    at.session_state["_ai_client"] = FakeClient(
+        [[tool("propose_change", change)], [text("Press Apply if you agree.")]]
+    )
+    at.run()
+    at.chat_input[0].set_value("Take them off").run()
+    assert not at.exception
+    assert at.session_state["ai_staged"] is not None
+    assert who in at.session_state["schedule"][sid]  # not applied yet
+    next(b for b in at.button if b.label == "Apply this change").click().run()
+    assert not at.exception
+    assert who not in at.session_state["schedule"][sid]
+    assert at.session_state["locks"][(sid, who)] == 0
+
+
+def test_question_cap(monkeypatch):
+    from test_features import FakeClient, text
+
+    monkeypatch.setenv("AI_MAX_QUESTIONS", "1")
+    at = build(fresh())
+    at.session_state["_ai_client"] = FakeClient([[text("one")], [text("two")]])
+    at.run()
+    at.chat_input[0].set_value("first").run()
+    assert at.chat_input[0].disabled
+
+
+def test_what_if_run_and_adopt():
+    at = build(fresh())
+    sel = next(s for s in at.selectbox if s.label == "Switch a home to 12-hour shifts")
+    sel.set_value("Birch House")
+    next(b for b in at.button if b.label == "Run scenario").click().run()
+    assert not at.exception
+    assert len(at.session_state["scenarios"]) == 1
+    next(b for b in at.button if b.label == "Adopt this scenario").click().run()
+    assert not at.exception
+    codes = {sid.split("|")[2] for sid in at.session_state["schedule"] if sid.startswith("Birch House")}
+    assert codes == {"LD", "LN"}

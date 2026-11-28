@@ -8,9 +8,11 @@ Run locally:
 from __future__ import annotations
 
 import copy
+import hmac
 import io
 import json
-from datetime import date, datetime
+import os
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import matplotlib.pyplot as plt
@@ -25,7 +27,6 @@ from actions import (
     grid_to_schedule,
     home_grid,
     load_project,
-    person_grid,
     person_sheet_html,
     project_json,
     rank_cover,
@@ -36,7 +37,9 @@ from actions import (
     to_excel,
 )
 from alerts import ICON, build_alerts, coverage, health, staff_notices
+from assistant import DEFAULT_MODEL, ask, friendly_error
 from baseline import greedy_schedule
+from ics_export import all_staff_zip, person_ics, safe_filename
 from optimizer import solve
 from roster import (
     DEFAULT_RULES,
@@ -52,8 +55,12 @@ from roster import (
     schedule_changes,
 )
 from schedule import roster_figure
+from ui import CSS, board_html, empty_state, topbar
+from whatif import STAFF_TYPES as HIRE_TYPES
+from whatif import compare_rows, metrics, run_scenario
 
-st.set_page_config(page_title="24/7 Staff Scheduling Optimizer", layout="wide")
+st.set_page_config(page_title="24/7 Scheduler", page_icon="📅", layout="wide")
+st.markdown(CSS, unsafe_allow_html=True)
 
 DEFAULT_CONFIG = json.loads((ROOT / "config.json").read_text())
 DEFAULT_STAFF = json.loads((ROOT / "staff.json").read_text())
@@ -184,6 +191,12 @@ def holidays_df(holidays: dict) -> pd.DataFrame:
     )
 
 
+def week_label(w: int) -> str:
+    first = SS.start + timedelta(days=w * 7)
+    last = first + timedelta(days=6)
+    return f"{first:%b} {first.day} – {last:%b} {last.day}"
+
+
 def money(x: float) -> str:
     return f"-${-x:,.0f}" if x < 0 else f"+${x:,.0f}"
 
@@ -256,22 +269,19 @@ def k(name: str) -> str:
 
 
 # ------------------------------------------------------------------ header
-st.title("24/7 Staff Scheduling Optimizer")
-st.caption(
-    "Builds shift schedules for group homes and other 24/7 care settings. It covers every shift, "
-    "follows Manitoba's overtime, weekly rest and stat holiday rules, and keeps labour cost low. "
-    "Then you can move people by hand, handle sick calls and export the result."
-)
+header = st.empty()  # filled in once the schedule is checked
 
-tab_setup, tab_team, tab_sched, tab_sick, tab_dash, tab_notify, tab_save = st.tabs(
+tab_sched, tab_ask, tab_whatif, tab_dash, tab_sick, tab_notify, tab_team, tab_setup, tab_save = st.tabs(
     [
-        "1 · Setup",
-        "2 · Team",
-        "3 · Schedule",
-        "4 · Sick calls and swaps",
-        "5 · Dashboard",
-        "6 · Notify staff",
-        "7 · Save and export",
+        "📅 Schedule",
+        "✨ Ask",
+        "🧪 What-if",
+        "📊 Dashboard",
+        "🤒 Sick calls & swaps",
+        "🔔 Notify staff",
+        "👥 Team",
+        "⚙️ Setup",
+        "⬇️ Export & save",
     ]
 )
 
@@ -603,6 +613,28 @@ base = evaluate(problem, SS.base_schedule) if (result and SS.base_schedule) else
 names = [p.name for p in problem.staff] if problem else []
 alerts = build_alerts(problem, SS.schedule, result) if result else []
 
+period = f"{day_label(problem.dates[0])[4:]} – {day_label(problem.dates[-1])[4:]}" if problem else ""
+sub = f"{' · '.join(home_names) or 'No homes yet'} · {period} · {len(names)} staff"
+pills = []
+if result:
+    status, lvl = health(alerts)
+    pills = [
+        (status, lvl),
+        (f"${result['total_cost']:,.0f} labour", "muted"),
+        (f"{result['overtime_hours']:g}h overtime", "muted" if not result["overtime_hours"] else "warning"),
+    ]
+    if SS.published is not None:
+        pills.append(
+            ("Published", "ok")
+            if not staff_notices(problem, SS.published, SS.schedule)
+            else ("Changes not sent", "warning")
+        )
+    else:
+        pills.append(("Draft", "muted"))
+else:
+    pills = [("No schedule yet", "muted")]
+header.markdown(topbar("24/7 Staff Scheduler", sub, pills), unsafe_allow_html=True)
+
 # ------------------------------------------------------------------ oversight panel (sidebar)
 if result:
     snap = (result["total_cost"], len(result["violations"]))
@@ -651,7 +683,7 @@ with st.sidebar:
         else:
             changed = staff_notices(problem, SS.published, SS.schedule)
             if changed:
-                st.warning(f"🔔 {len(changed)} people have changes since you published. See **6 · Notify staff**.")
+                st.warning(f"🔔 {len(changed)} people have changes since you published. See **🔔 Notify staff**.")
             else:
                 st.caption(f"Published {SS.published_at}. No changes since.")
         if st.button(
@@ -675,7 +707,7 @@ def metric_row(res, compare=None):
     cols[0].metric(
         "Labour cost",
         f"${res['total_cost']:,.0f}",
-        money(res["total_cost"] - c["total_cost"]) + " vs coordinator" if c else None,
+        money(res["total_cost"] - c["total_cost"]) + " vs manual" if c else None,
         delta_color="inverse",
     )
     cols[1].metric(
@@ -709,7 +741,8 @@ with tab_sched:
     if problem is None:
         st.warning("Fix the setup first (see the sidebar).")
     elif SS.schedule is None:
-        st.info("Press **Build schedule** in the sidebar to make your first schedule.")
+        st.markdown(empty_state(), unsafe_allow_html=True)
+        st.write("")
         if st.button("Build schedule now", type="primary", disabled=bool(problems)):
             run_solver(None)
     else:
@@ -719,10 +752,11 @@ with tab_sched:
         show_violations(result)
 
         view = st.radio(
-            "How do you want to work?",
-            ["Grid", "Drag and drop", "By person", "Chart"],
+            "View",
+            ["Week board", "Edit grid", "Drag and drop", "Chart"],
             horizontal=True,
-            help="Grid: click a name to change it. Drag and drop: move people between shifts one day at a time.",
+            help="Week board: see everyone's week. Edit grid: click a name to change it. "
+            "Drag and drop: move people between shifts one day at a time.",
         )
         lock_edits = st.checkbox(
             "Lock my changes",
@@ -743,7 +777,22 @@ with tab_sched:
                         SS.locks[(f"{c['home']}|{c['date']}|{c['shift']}", c["name"])] = 0
             st.rerun()
 
-        if view == "Grid":
+        if view == "Week board":
+            b1, b2, b3 = st.columns([2, 2, 2])
+            week_names = [week_label(w) for w in range(problem.weeks)]
+            week = week_names.index(
+                b1.radio("Week", week_names, horizontal=True, key="board_week") or week_names[0]
+            )
+            home_pick = b2.selectbox("Home", ["All homes"] + problem.homes, key="board_home")
+            who_pick = b3.multiselect("People", names, key="board_people", placeholder="Everyone")
+            homes_shown = problem.homes if home_pick == "All homes" else [home_pick]
+            st.markdown(
+                board_html(problem, SS.schedule, result, week, homes_shown, SS.locks, who_pick or None),
+                unsafe_allow_html=True,
+            )
+            st.caption("To change a shift, switch to Edit grid or Drag and drop. ★ = stat holiday, 🔒 = locked.")
+
+        elif view == "Edit grid":
             home = st.selectbox("Home", problem.homes, key="grid_home")
             grid = home_grid(problem, SS.schedule, home)
             options = [EMPTY] + [p.name for p in problem.staff if p.can_work_home(home)]
@@ -795,10 +844,6 @@ with tab_sched:
                 st.caption("On approved leave: " + ", ".join(on_leave))
             if elsewhere:
                 st.caption("Working at another home today: " + ", ".join(elsewhere))
-
-        elif view == "By person":
-            st.dataframe(person_grid(problem, SS.schedule), width="stretch")
-            st.caption("Each cell shows the home, shift code and start time. ★ marks a stat holiday.")
 
         else:
             fig = roster_figure(problem, SS.schedule)
@@ -958,7 +1003,258 @@ with tab_sick:
                 push(trial, f"Swap between {a} and {b}")
                 st.rerun()
 
+
 # ------------------------------------------------------------------ dashboard tab
+def secret(name: str, default=None):
+    """Read a setting from Streamlit secrets, then the environment. Never shown or logged."""
+    try:
+        value = st.secrets.get(name)
+    except Exception:  # noqa: BLE001 - no secrets file at all is normal when running locally
+        value = None
+    return value if value not in (None, "") else os.environ.get(name, default)
+
+
+@st.cache_resource(show_spinner=False)
+def ai_client(key: str):
+    import anthropic
+
+    return anthropic.Anthropic(api_key=key, timeout=45.0, max_retries=2)
+
+
+def lock_changes(old: dict, new: dict) -> None:
+    for key in changed_cells(old, new):
+        SS.locks[key] = 1
+    for c in schedule_changes(old, new):
+        if c["change"] == "removed":
+            SS.locks[(f"{c['home']}|{c['date']}|{c['shift']}", c["name"])] = 0
+
+
+EXAMPLES = [
+    "Who can cover Ben's next evening shift?",
+    "Is anyone close to overtime?",
+    "Who is working on Christmas Day?",
+    "Give Grace a day off on her first shift and find the cheapest cover.",
+]
+
+with tab_ask:
+    st.subheader("Ask the scheduler")
+    st.caption(
+        "Ask in plain words. The assistant reads the live schedule, checks the rules and costs, and can suggest "
+        "changes. Nothing changes until you press Apply."
+    )
+    key = SS.get("_ai_client") or secret("ANTHROPIC_API_KEY")
+    if result is None:
+        st.info("Build a schedule first, then ask away.")
+    elif not key:
+        st.info(
+            "**The AI assistant is off.** The app owner can turn it on by adding `ANTHROPIC_API_KEY` to the app's "
+            "secrets. Everything else in the app works without it."
+        )
+        st.caption("Things you'll be able to ask: " + " · ".join(f"“{e}”" for e in EXAMPLES))
+    else:
+        passcode = secret("APP_PASSCODE")
+        try:
+            limit = max(1, int(secret("AI_MAX_QUESTIONS", 15)))
+        except (TypeError, ValueError):
+            limit = 15
+        SS.setdefault("ai_history", [])
+        SS.setdefault("ai_count", 0)
+        if passcode and not SS.get("ai_unlocked"):
+            entered = st.text_input("Passcode for the AI assistant", type="password", key="ai_pass")
+            if st.button("Unlock"):
+                if hmac.compare_digest(str(entered).encode(), str(passcode).encode()):
+                    SS.ai_unlocked = True
+                    st.rerun()
+                else:
+                    st.error("That passcode isn't right.")
+        else:
+            left = limit - SS.ai_count
+            for msg in SS.ai_history:
+                with st.chat_message(msg["role"], avatar="🧑‍💼" if msg["role"] == "user" else "✨"):
+                    st.markdown(msg["content"])
+
+            staged = SS.get("ai_staged")
+            if staged:
+                with st.container(border=True):
+                    st.markdown("**Suggested change**" + (f": {staged['reason']}" if staged.get("reason") else ""))
+                    st.dataframe(pd.DataFrame(staged["changes"]), hide_index=True, width="stretch")
+                    st.write(
+                        f"Cost change: **{money(staged['cost_change'])}** · "
+                        f"Overtime change: **{staged['overtime_change']:+g}h** · "
+                        f"New rule problems: **{len(staged['new_rule_problems'])}**"
+                    )
+                    for v in staged["new_rule_problems"]:
+                        st.warning(v)
+                    a1, a2 = st.columns(2)
+                    if a1.button("Apply this change", type="primary", key="ai_apply"):
+                        if staged["base"] != SS.schedule:
+                            st.error(
+                                "The schedule changed after this was suggested. Ask again so it's checked fresh."
+                            )
+                        else:
+                            old = SS.schedule
+                            push(staged["schedule"], "Applied a change suggested by the assistant")
+                            lock_changes(old, staged["schedule"])
+                            SS.ai_staged = None
+                            st.rerun()
+                    if a2.button("Discard", key="ai_discard"):
+                        SS.ai_staged = None
+                        st.rerun()
+
+            if not SS.ai_history:
+                cols = st.columns(len(EXAMPLES))
+                for col, ex in zip(cols, EXAMPLES):
+                    if col.button(ex, key=f"ex_{ex}", width="stretch"):
+                        SS.ai_prefill = ex
+                        st.rerun()
+            question = st.chat_input(
+                "Ask about the schedule..." if left > 0 else "You've used all your questions for this visit",
+                disabled=left <= 0,
+                max_chars=600,
+            ) or SS.pop("ai_prefill", None)
+            if question and left > 0:
+                SS.ai_history.append({"role": "user", "content": question})
+                SS.ai_count += 1
+                client = key if not isinstance(key, str) else ai_client(key)
+                with st.spinner("Checking the schedule..."):
+                    try:
+                        out = ask(
+                            client,
+                            secret("ANTHROPIC_MODEL", DEFAULT_MODEL),
+                            problem,
+                            SS.schedule,
+                            SS.ai_history[:-1],
+                            question,
+                        )
+                        SS.ai_history.append({"role": "assistant", "content": out["reply"]})
+                        if out["staged"]:
+                            SS.ai_staged = {**out["staged"], "base": copy.deepcopy(SS.schedule)}
+                        log(f"Asked the assistant: {question[:60]}")
+                    except Exception as exc:  # noqa: BLE001 - show a friendly message, keep the app running
+                        SS.ai_history.append({"role": "assistant", "content": "⚠️ " + friendly_error(exc)})
+                st.rerun()
+            c1, c2 = st.columns([3, 1])
+            c1.caption(
+                f"{max(0, left)} of {limit} questions left this visit. Answers can be wrong, so check before you apply."
+            )
+            if SS.ai_history and c2.button("Clear chat"):
+                SS.ai_history, SS.ai_staged = [], None
+                st.rerun()
+
+with tab_whatif:
+    st.subheader("What-if scenarios")
+    st.caption(
+        "Try a change, rebuild the schedule behind the scenes, and compare it with what you have now. "
+        "Your real schedule doesn't change unless you press Adopt."
+    )
+    if result is None:
+        st.info("Build a schedule first so there's something to compare with.")
+    else:
+        SS.setdefault("scenarios", [])
+        shift_opts = [
+            f"{h['name']} · {s['code']} ({s.get('name', s['code'])})" for h in config_homes for s in h["shifts"]
+        ]
+        with st.form("whatif_form"):
+            sc_name = st.text_input("Scenario name", f"Scenario {len(SS.scenarios) + 1}", max_chars=40)
+            w1, w2, w3 = st.columns(3)
+            with w1:
+                st.markdown("**Hire staff**")
+                hire_n = st.number_input("How many", 0, 5, 0)
+                hire_type = st.selectbox("Type", list(HIRE_TYPES), format_func=lambda x: x.replace("_", "-"))
+                hire_wage = st.number_input("Wage ($/h)", 15.0, 60.0, 21.0, step=0.25)
+                hire_homes = st.multiselect("Homes", home_names, placeholder="Any home")
+                hire_cert = st.checkbox("Certified", True)
+            with w2:
+                st.markdown("**Change staffing**")
+                dem_shift = st.selectbox("Shift", ["No change"] + shift_opts)
+                dem_wd = st.number_input("Weekday staff +/-", -3, 3, 0)
+                dem_we = st.number_input("Weekend staff +/-", -3, 3, 0)
+                st.markdown("**Shift pattern**")
+                h12 = st.selectbox(
+                    "Switch a home to 12-hour shifts",
+                    ["No change"] + home_names,
+                    help="Replaces that home's shifts with 07:00 and 19:00 twelve-hour shifts",
+                )
+            with w3:
+                st.markdown("**Rules and pay**")
+                avg = st.selectbox("Averaging agreement", ["No change", "On", "Off"])
+                rest = st.selectbox("Weekly rest", ["No change", "36 hours", "24 hours"])
+                maxd = st.selectbox("Max days in a row", ["No change", 4, 5, 6, 7])
+                wage_pct = st.slider("Change all wages (%)", -20, 20, 0)
+            go = st.form_submit_button("Run scenario", type="primary")
+        if go:
+            scenario = {"name": sc_name.strip() or f"Scenario {len(SS.scenarios) + 1}", "rules": {}}
+            if hire_n:
+                scenario["add_staff"] = [
+                    {
+                        "type": hire_type,
+                        "count": hire_n,
+                        "wage": hire_wage,
+                        "homes": hire_homes,
+                        "certified": hire_cert,
+                    }
+                ]
+            if dem_shift != "No change" and (dem_wd or dem_we):
+                home_part, code_part = dem_shift.split(" · ", 1)
+                scenario["demand"] = [
+                    {
+                        "home": home_part,
+                        "code": code_part.split(" (")[0],
+                        "weekday_delta": dem_wd,
+                        "weekend_delta": dem_we,
+                    }
+                ]
+            if h12 != "No change":
+                scenario["twelve_hour_home"] = h12
+            if avg != "No change":
+                scenario["rules"]["averaging_agreement"] = avg == "On"
+            if rest != "No change":
+                scenario["rules"]["weekly_rest_hours"] = int(rest.split()[0])
+            if maxd != "No change":
+                scenario["rules"]["max_consecutive_days"] = int(maxd)
+            if wage_pct:
+                scenario["wage_pct"] = wage_pct
+            with st.spinner("Building the scenario schedule..."):
+                out = run_scenario(config, staff_records, scenario, time_limit=time_limit)
+            if "error" in out:
+                st.error(f"Couldn't run that scenario: {out['error']}")
+            else:
+                SS.scenarios = (SS.scenarios + [out])[-4:]
+                log(f"Ran what-if: {out['name']}")
+                st.rerun()
+
+        if SS.scenarios:
+            now = metrics(problem, SS.schedule)
+            st.markdown("**Side by side** (change from now in brackets)")
+            st.dataframe(pd.DataFrame(compare_rows(now, SS.scenarios)), hide_index=True, width="stretch")
+            for i, sc in enumerate(SS.scenarios):
+                with st.expander(f"{sc['name']}: what changed"):
+                    for n in sc.get("notes", []):
+                        st.write("• " + n)
+                    if sc.get("status") == "FEASIBLE":
+                        st.caption(
+                            "Good schedule found in the time limit. A longer solver time may find a slightly cheaper one."
+                        )
+                    b1, b2 = st.columns(2)
+                    if b1.button("Adopt this scenario", key=f"adopt_{i}", type="primary"):
+                        SS.to_load = {
+                            "config": sc["config"],
+                            "staff": sc["staff"],
+                            "schedule": sc["schedule"],
+                            "locks": {},
+                            "note": f"Adopted what-if scenario: {sc['name']}",
+                        }
+                        SS.scenarios = []
+                        st.rerun()
+                    if b2.button("Remove", key=f"rm_{i}"):
+                        SS.scenarios.pop(i)
+                        st.rerun()
+        else:
+            st.caption(
+                "Ideas: hire one certified full-timer, add a second awake night staff, "
+                "or try 12-hour shifts with an averaging agreement."
+            )
+
 with tab_dash:
     if result is None:
         st.info("Build a schedule first.")
@@ -1000,13 +1296,17 @@ with tab_dash:
         d1, d2 = st.columns(2)
         with d1:
             st.markdown("**Cost by home**")
-            st.bar_chart(pd.Series(result["cost_by_home"], name="cost ($)"), horizontal=True, height=220)
+            st.bar_chart(
+                pd.Series(result["cost_by_home"], name="cost ($)"), horizontal=True, height=220, color="#4f46e5"
+            )
         with d2:
             st.markdown("**Cost by week**")
             st.bar_chart(
                 pd.Series(
                     result["cost_by_week"], index=[f"Week {i + 1}" for i in range(problem.weeks)], name="cost ($)"
-                )
+                ),
+                height=220,
+                color="#4f46e5",
             )
         st.markdown("**Hours per person, by week**")
         week_cols = [c for c in summary.columns if c.startswith("week ")]
@@ -1014,7 +1314,11 @@ with tab_dash:
         f1, f2 = st.columns(2)
         with f1:
             st.markdown("**Fair share: weekends and nights**")
-            st.bar_chart(summary.set_index("name")[["weekend shifts", "night shifts"]], stack=False)
+            st.bar_chart(
+                summary.set_index("name")[["weekend shifts", "night shifts"]],
+                stack=False,
+                color=["#f59e0b", "#7c3aed"],
+            )
         with f2:
             st.markdown("**Where the money goes**")
             parts = pd.Series(
@@ -1026,7 +1330,7 @@ with tab_dash:
                 },
                 name="$",
             )
-            st.bar_chart(parts, horizontal=True)
+            st.bar_chart(parts, horizontal=True, color="#4f46e5")
         st.markdown("**Every person**")
         st.dataframe(summary, hide_index=True, width="stretch")
         if base:
@@ -1084,6 +1388,14 @@ with tab_notify:
             for person, text in notices.items():
                 with st.expander(f"🔔 {person}", expanded=len(notices) <= 3):
                     st.code(text, language=None)
+                    st.download_button(
+                        f"Updated calendar file for {person} (.ics)",
+                        person_ics(problem, SS.schedule, person),
+                        f"shifts_{safe_filename(person)}.ics",
+                        "text/calendar",
+                        key=f"ics_notify_{person}",
+                        help="Re-importing it updates their calendar instead of adding duplicates",
+                    )
             everything = "\n\n----------\n\n".join(f"To: {p}\n\n{t}" for p, t in notices.items())
             n1, n2 = st.columns(2)
             n1.download_button("Download all messages (.txt)", everything, "schedule_changes.txt", "text/plain")
@@ -1134,6 +1446,28 @@ with tab_save:
         fig.savefig(buf, format="png", dpi=150)
         plt.close(fig)
         e4.download_button("Roster chart (PNG)", buf.getvalue(), "roster.png", "image/png")
+
+        st.subheader("Calendar files")
+        st.caption(
+            "Staff open the file on their phone or computer and their shifts land in Google, Apple or Outlook "
+            "calendar, in Winnipeg time. Importing an updated file later updates the shifts instead of doubling them."
+        )
+        c1, c2 = st.columns(2)
+        cal_who = c1.selectbox("Person", names, key="ics_who")
+        c1.download_button(
+            f"Download {cal_who}'s calendar (.ics)",
+            person_ics(problem, SS.schedule, cal_who),
+            f"shifts_{safe_filename(cal_who)}.ics",
+            "text/calendar",
+        )
+        c2.write("")
+        c2.write("")
+        c2.download_button(
+            "Everyone's calendars (.zip)",
+            all_staff_zip(problem, SS.schedule),
+            "staff_calendars.zip",
+            "application/zip",
+        )
 
         st.subheader("Printable schedule for one person")
         person = st.selectbox("Person", names, key="print_who")
