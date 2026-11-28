@@ -37,8 +37,9 @@ from actions import (
     to_excel,
 )
 from alerts import ICON, build_alerts, coverage, health, staff_notices
-from assistant import DEFAULT_MODEL, ask, friendly_error
+from assistant import DEFAULT_MODEL, AIError, ClaudeProvider
 from baseline import greedy_schedule
+from groq_provider import DEFAULT_GROQ_MODEL, FALLBACK_GROQ_MODEL, GroqProvider
 from ics_export import all_staff_zip, person_ics, safe_filename
 from optimizer import solve
 from roster import (
@@ -1015,10 +1016,32 @@ def secret(name: str, default=None):
 
 
 @st.cache_resource(show_spinner=False)
-def ai_client(key: str):
+def claude_client(key: str):
     import anthropic
 
     return anthropic.Anthropic(api_key=key, timeout=45.0, max_retries=2)
+
+
+@st.cache_resource(show_spinner=False)
+def groq_provider(key: str, model: str, fallback: str):
+    return GroqProvider(key, model, fallback)
+
+
+def ai_provider():
+    """Groq (free) first, then Claude (paid), else None. Tests can inject one."""
+    if SS.get("_ai_provider") is not None:
+        return SS["_ai_provider"]
+    if SS.get("_ai_client") is not None:
+        return ClaudeProvider(SS["_ai_client"], "test")
+    groq_key = secret("GROQ_API_KEY")
+    if groq_key:
+        return groq_provider(
+            groq_key, secret("GROQ_MODEL", DEFAULT_GROQ_MODEL), secret("GROQ_FALLBACK_MODEL", FALLBACK_GROQ_MODEL)
+        )
+    claude_key = secret("ANTHROPIC_API_KEY")
+    if claude_key:
+        return ClaudeProvider(claude_client(claude_key), secret("ANTHROPIC_MODEL", DEFAULT_MODEL))
+    return None
 
 
 def lock_changes(old: dict, new: dict) -> None:
@@ -1042,13 +1065,13 @@ with tab_ask:
         "Ask in plain words. The assistant reads the live schedule, checks the rules and costs, and can suggest "
         "changes. Nothing changes until you press Apply."
     )
-    key = SS.get("_ai_client") or secret("ANTHROPIC_API_KEY")
+    provider = ai_provider()
     if result is None:
         st.info("Build a schedule first, then ask away.")
-    elif not key:
+    elif provider is None:
         st.info(
-            "**The AI assistant is off.** The app owner can turn it on by adding `ANTHROPIC_API_KEY` to the app's "
-            "secrets. Everything else in the app works without it."
+            "**The AI assistant is off.** The app owner can turn it on for free by adding a `GROQ_API_KEY` "
+            "to the app's secrets. Everything else in the app works without it."
         )
         st.caption("Things you'll be able to ask: " + " · ".join(f"“{e}”" for e in EXAMPLES))
     else:
@@ -1115,27 +1138,27 @@ with tab_ask:
             if question and left > 0:
                 SS.ai_history.append({"role": "user", "content": question})
                 SS.ai_count += 1
-                client = key if not isinstance(key, str) else ai_client(key)
                 with st.spinner("Checking the schedule..."):
                     try:
-                        out = ask(
-                            client,
-                            secret("ANTHROPIC_MODEL", DEFAULT_MODEL),
-                            problem,
-                            SS.schedule,
-                            SS.ai_history[:-1],
-                            question,
-                        )
+                        out = provider.ask(problem, SS.schedule, SS.ai_history[:-1], question)
                         SS.ai_history.append({"role": "assistant", "content": out["reply"]})
                         if out["staged"]:
                             SS.ai_staged = {**out["staged"], "base": copy.deepcopy(SS.schedule)}
                         log(f"Asked the assistant: {question[:60]}")
-                    except Exception as exc:  # noqa: BLE001 - show a friendly message, keep the app running
-                        SS.ai_history.append({"role": "assistant", "content": "⚠️ " + friendly_error(exc)})
+                    except AIError as exc:
+                        SS.ai_history.append({"role": "assistant", "content": "⚠️ " + str(exc)})
+                    except Exception:  # noqa: BLE001 - never crash the app over the AI
+                        SS.ai_history.append(
+                            {
+                                "role": "assistant",
+                                "content": "⚠️ Something went wrong with the AI. The rest of the app still works.",
+                            }
+                        )
                 st.rerun()
             c1, c2 = st.columns([3, 1])
             c1.caption(
-                f"{max(0, left)} of {limit} questions left this visit. Answers can be wrong, so check before you apply."
+                f"Powered by {provider.label}. {max(0, left)} of {limit} questions left this visit. "
+                "Answers can be wrong, so check before you apply."
             )
             if SS.ai_history and c2.button("Clear chat"):
                 SS.ai_history, SS.ai_staged = [], None

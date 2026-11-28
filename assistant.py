@@ -112,17 +112,18 @@ for _t in TOOLS:
         _t["input_schema"] = CHANGES_SCHEMA
 
 
-def _trim(obj) -> str:
-    text = json.dumps(obj, default=str)
-    if len(text) > MAX_RESULT_CHARS:
-        text = text[: MAX_RESULT_CHARS - 40] + '..."(trimmed)"'
+def _trim(obj, limit: int = MAX_RESULT_CHARS) -> str:
+    text = json.dumps(obj, default=str, separators=(",", ":"))
+    if len(text) > limit:
+        text = text[: limit - 40] + '..."(trimmed)"'
     return text
 
 
 class ScheduleTools:
     """Runs the assistant's tools against one schedule. Never changes that schedule."""
 
-    def __init__(self, problem: Problem, schedule: dict):
+    def __init__(self, problem: Problem, schedule: dict, max_chars: int = MAX_RESULT_CHARS):
+        self.max_chars = max_chars
         self.problem = problem
         self.schedule = schedule
         self.result = evaluate(problem, schedule)
@@ -313,7 +314,7 @@ class ScheduleTools:
         if fn is None:
             return f"Unknown tool '{name}'", True
         try:
-            return _trim(fn(**(args or {}))), False
+            return _trim(fn(**(args or {})), self.max_chars), False
         except ToolError as exc:
             return str(exc), True
         except TypeError:
@@ -340,6 +341,38 @@ def system_prompt(problem: Problem) -> str:
     )
 
 
+def clean_history(history: list[dict], turns: int) -> list[dict]:
+    """Keep only recent plain user/assistant text, starting with a user turn."""
+    msgs = [m for m in history[-turns * 2 :] if m.get("role") in ("user", "assistant")]
+    msgs = [
+        {"role": m["role"], "content": str(m["content"])[:2000]}
+        for m in msgs
+        if not str(m["content"]).startswith("⚠️")
+    ]
+    while msgs and msgs[0]["role"] != "user":
+        msgs.pop(0)
+    return msgs
+
+
+class ClaudeProvider:
+    """Claude through the Anthropic SDK (paid)."""
+
+    label = "Claude"
+
+    def __init__(self, client, model: str = DEFAULT_MODEL):
+        self.client, self.model = client, model
+
+    def ask(self, problem, schedule, history, question) -> dict:
+        try:
+            return ask(self.client, self.model, problem, schedule, history, question)
+        except Exception as exc:  # noqa: BLE001 - turned into a plain message
+            raise AIError(friendly_error(exc)) from None
+
+
+class AIError(RuntimeError):
+    """An AI failure with a message that's safe to show (never contains the key)."""
+
+
 def _blocks_to_dicts(content) -> list[dict]:
     out = []
     for b in content:
@@ -356,11 +389,7 @@ def ask(client, model: str, problem: Problem, schedule: dict, history: list[dict
     if not question:
         return {"reply": "Ask me something about the schedule.", "staged": None, "tools_used": []}
     tools = ScheduleTools(problem, schedule)
-    messages = [m for m in history[-HISTORY_TURNS * 2 :] if m.get("role") in ("user", "assistant")]
-    messages = [{"role": m["role"], "content": str(m["content"])} for m in messages]
-    while messages and messages[0]["role"] != "user":
-        messages.pop(0)
-    messages.append({"role": "user", "content": question})
+    messages = clean_history(history, HISTORY_TURNS) + [{"role": "user", "content": question}]
     used, reply = [], ""
     for _ in range(MAX_STEPS):
         resp = client.messages.create(

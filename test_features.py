@@ -289,3 +289,109 @@ def test_unknown_person_and_zip(built):
     working = {n for ns in sched.values() for n in ns}
     assert len(z.namelist()) == len(working)
     assert all(name.endswith(".ics") for name in z.namelist())
+
+
+# ------------------------------------------------------------ Groq (free) provider, with a fake HTTP server
+from assistant import AIError  # noqa: E402
+from groq_provider import GROQ_URL, GroqProvider  # noqa: E402
+
+
+def groq_reply(content=None, calls=None):
+    msg = {"role": "assistant", "content": content}
+    if calls:
+        msg["tool_calls"] = [
+            {"id": f"c{i}", "type": "function", "function": {"name": n, "arguments": a if isinstance(a, str) else json.dumps(a)}}
+            for i, (n, a) in enumerate(calls)
+        ]
+    return {"choices": [{"message": msg, "finish_reason": "tool_calls" if calls else "stop"}]}
+
+
+class FakeGroq:
+    """A scripted Groq server. Each item is a reply dict or an HTTP status code."""
+
+    def __init__(self, script):
+        self.script, self.requests = list(script), []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == GROQ_URL
+        self.requests.append(json.loads(request.content))
+        item = self.script.pop(0) if self.script else groq_reply("done")
+        if isinstance(item, int):
+            return httpx.Response(item, json={"error": {"message": "nope", "code": "x"}})
+        if isinstance(item, Exception):
+            raise item
+        return httpx.Response(200, json=item)
+
+
+def groq(script, **kw):
+    fake = FakeGroq(script)
+    return GroqProvider("gsk_test_key", transport=httpx.MockTransport(fake), **kw), fake
+
+
+def test_groq_tool_loop_and_staging(built):
+    p, sched = built
+    before = copy.deepcopy(sched)
+    slot = next(s for s in p.slots if sched[s.id])
+    who = sched[slot.id][0]
+    change = {"changes": [{"home": slot.home, "date": slot.date, "shift": slot.code, "remove": who}]}
+    prov, fake = groq([groq_reply(calls=[("find_cover", {"home": slot.home, "date": slot.date, "shift": slot.code,
+                                                          "remove": who})]),
+                       groq_reply(calls=[("propose_change", change)]),
+                       groq_reply("Here's my suggestion. Press Apply if you agree.")])
+    out = prov.ask(p, sched, [], "Take them off")
+    assert out["tools_used"] == ["find_cover", "propose_change"]
+    assert out["staged"] and who not in out["staged"]["schedule"][slot.id]
+    assert sched == before
+    tool_msgs = [m for m in fake.requests[-1]["messages"] if m["role"] == "tool"]
+    assert len(tool_msgs) == 2 and all(len(m["content"]) <= 2500 for m in tool_msgs)
+    assert fake.requests[0]["messages"][0]["role"] == "system"
+    assert fake.requests[0]["tools"][0]["type"] == "function"
+
+
+def test_groq_bad_json_arguments_are_recovered(built):
+    p, sched = built
+    prov, fake = groq([groq_reply(calls=[("get_person", "{not json")]), groq_reply("Sorry, fixed.")])
+    out = prov.ask(p, sched, [], "Who is Ben?")
+    assert out["reply"] == "Sorry, fixed."
+    tool_msg = next(m for m in fake.requests[1]["messages"] if m["role"] == "tool")
+    assert "valid JSON" in tool_msg["content"]
+
+
+def test_groq_rate_limit_falls_back_once(built):
+    p, sched = built
+    prov, fake = groq([429, groq_reply("From the backup model.")])
+    out = prov.ask(p, sched, [], "Hi")
+    assert out["reply"] == "From the backup model."
+    assert fake.requests[0]["model"] != fake.requests[1]["model"]
+    prov2, _ = groq([429, 429])
+    with pytest.raises(AIError, match="at its limit"):
+        prov2.ask(p, sched, [], "Hi")
+
+
+@pytest.mark.parametrize("status,words", [(401, "isn't valid"), (413, "too much"), (400, "couldn't handle"),
+                                          (500, "error 500")])
+def test_groq_errors_are_plain_and_hide_the_key(built, status, words):
+    p, sched = built
+    prov, _ = groq([status])
+    with pytest.raises(AIError) as exc:
+        prov.ask(p, sched, [], "Hi")
+    assert words in str(exc.value) and "gsk_" not in str(exc.value)
+
+
+def test_groq_timeout_and_connection_errors(built):
+    p, sched = built
+    req = httpx.Request("POST", GROQ_URL)
+    for err, words in [(httpx.ReadTimeout("slow", request=req), "too long"),
+                       (httpx.ConnectError("down", request=req), "Couldn't reach")]:
+        prov, _ = groq([err])
+        with pytest.raises(AIError, match=words):
+            prov.ask(p, sched, [], "Hi")
+
+
+def test_groq_loop_limit_and_key_header(built):
+    p, sched = built
+    prov, fake = groq([groq_reply(calls=[("get_overview", {})])] * 10)
+    out = prov.ask(p, sched, [], "loop")
+    assert len(fake.requests) == MAX_STEPS and "narrower question" in out["reply"]
+    with pytest.raises(AIError):
+        GroqProvider("")

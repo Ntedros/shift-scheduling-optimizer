@@ -78,6 +78,7 @@ def test_oversight_and_publish_flow():
 
 def test_ai_off_without_key(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     at = build(fresh())
     assert any("AI assistant is off" in i.value for i in at.info)
 
@@ -128,3 +129,28 @@ def test_what_if_run_and_adopt():
     assert not at.exception
     codes = {sid.split("|")[2] for sid in at.session_state["schedule"] if sid.startswith("Birch House")}
     assert codes == {"LD", "LN"}
+
+
+def test_groq_chat_in_the_app():
+    from test_features import groq, groq_reply
+
+    at = build(fresh())
+    prov, _ = groq([groq_reply("Nobody is close to overtime.")])
+    at.session_state["_ai_provider"] = prov
+    at.run()
+    at.chat_input[0].set_value("Anyone near overtime?").run()
+    assert not at.exception
+    assert at.session_state["ai_history"][-1]["content"] == "Nobody is close to overtime."
+    assert any("Powered by Groq (free)" in c.value for c in at.caption)
+
+
+def test_ai_error_shows_message_not_crash():
+    from test_features import groq
+
+    at = build(fresh())
+    prov, _ = groq([401])
+    at.session_state["_ai_provider"] = prov
+    at.run()
+    at.chat_input[0].set_value("Hi").run()
+    assert not at.exception
+    assert "isn't valid" in at.session_state["ai_history"][-1]["content"]
