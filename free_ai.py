@@ -43,7 +43,11 @@ OPENAI_TOOLS = [
 
 
 class RateLimited(AIError):
-    pass
+    """Busy or rate limited: worth trying the backup model."""
+
+
+class SlowModel(RateLimited):
+    """Timed out: the faster backup model may still answer."""
 
 
 class OpenAICompatProvider:
@@ -53,6 +57,9 @@ class OpenAICompatProvider:
     service = "AI"
     url = ""
     retry_pause = 1.5
+    time_budget = 90.0  # seconds for one question, across all steps
+    extra_body: dict = {}
+    max_tokens = 700
 
     def __init__(
         self,
@@ -79,12 +86,13 @@ class OpenAICompatProvider:
             "tools": OPENAI_TOOLS,
             "tool_choice": "auto",
             "temperature": 0.2,
-            "max_tokens": 700,
+            "max_tokens": self.max_tokens,
+            **self.extra_body,
         }
         try:
             r = self._http.post(self.url, json=body)
         except httpx.TimeoutException:
-            raise AIError("The free AI took too long to answer. Try a shorter question.") from None
+            raise SlowModel("The free AI took too long to answer. Try again, or ask a shorter question.") from None
         except httpx.HTTPError:
             raise AIError("Couldn't reach the free AI service. Check the connection and try again.") from None
         if r.status_code == 200:
@@ -137,7 +145,13 @@ class OpenAICompatProvider:
             + [{"role": "user", "content": question}]
         )
         used, reply, text = [], "", ""
+        started = time.monotonic()
         for _ in range(MAX_STEPS):
+            if time.monotonic() - started > self.time_budget:
+                reply = (
+                    text + "\n\n" if text else ""
+                ) + "That took a while, so I stopped. Try a narrower question."
+                break
             choice = self._call(messages)
             msg = choice.get("message") or {}
             text = (msg.get("content") or "").strip()
@@ -190,6 +204,10 @@ class GeminiProvider(OpenAICompatProvider):
     label = "Google Gemini (free)"
     service = "Gemini"
     url = GEMINI_URL
+    # Gemini 3 models think before answering. Low thinking keeps answers fast, and thinking
+    # tokens count toward max_tokens, so leave more room than the other services need.
+    extra_body = {"reasoning_effort": "low"}
+    max_tokens = 2048
 
     def __init__(
         self, key: str, model: str = DEFAULT_GEMINI_MODEL, fallback: str | None = FALLBACK_GEMINI_MODEL, **kw

@@ -399,7 +399,7 @@ def test_groq_timeout_and_connection_errors(built):
         (httpx.ReadTimeout("slow", request=req), "too long"),
         (httpx.ConnectError("down", request=req), "Couldn't reach"),
     ]:
-        prov, _ = groq([err])
+        prov, _ = groq([err, err])
         with pytest.raises(AIError, match=words):
             prov.ask(p, sched, [], "Hi")
 
@@ -468,3 +468,29 @@ def test_busy_main_model_uses_backup_then_gives_a_plain_message(built):
     prov2, _ = gemini([503, 503])
     with pytest.raises(AIError, match="busy"):
         prov2.ask(p, sched, [], "Hi")
+
+
+def test_gemini_sends_low_thinking_and_room_for_tokens(built):
+    p, sched = built
+    prov, fake = gemini([groq_reply("ok")])
+    prov.ask(p, sched, [], "Hi")
+    assert fake.requests[0]["reasoning_effort"] == "low"
+    assert fake.requests[0]["max_tokens"] >= 2000
+    prov2, fake2 = groq([groq_reply("ok")])
+    prov2.ask(p, sched, [], "Hi")
+    assert "reasoning_effort" not in fake2.requests[0]
+
+
+def test_timeout_tries_the_faster_backup(built):
+    p, sched = built
+    req = httpx.Request("POST", GEMINI_URL)
+    prov, fake = gemini([httpx.ReadTimeout("slow", request=req), groq_reply("Backup was quick.")])
+    assert prov.ask(p, sched, [], "Hi")["reply"] == "Backup was quick."
+
+
+def test_time_budget_stops_long_conversations(built):
+    p, sched = built
+    prov, _ = gemini([groq_reply(calls=[("get_overview", {})])] * 10)
+    prov.time_budget = -1
+    out = prov.ask(p, sched, [], "loop")
+    assert "stopped" in out["reply"]
