@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import time
 
 import httpx
 
@@ -51,6 +52,7 @@ class OpenAICompatProvider:
     label = "AI"
     service = "AI"
     url = ""
+    retry_pause = 1.5
 
     def __init__(
         self,
@@ -103,6 +105,8 @@ class OpenAICompatProvider:
             )
         if r.status_code == 429:
             raise RateLimited("The free AI is at its limit for the moment. Wait a minute and try again.")
+        if r.status_code in (500, 502, 503, 504):
+            raise RateLimited("The free AI service is busy right now. Wait a minute and try again.")
         if r.status_code == 413:
             raise AIError("That was too much for the free AI in one go. Try a narrower question.")
         if r.status_code == 400:
@@ -112,11 +116,13 @@ class OpenAICompatProvider:
         raise AIError(f"The free AI service had a problem (error {r.status_code}). Try again shortly.")
 
     def _call(self, messages: list[dict]) -> dict:
+        """Main model first. If it's busy or rate limited, wait a moment and use the backup model."""
         try:
             return self._post(self.model, messages)
         except RateLimited:
             if not self.fallback:
                 raise
+            time.sleep(self.retry_pause)
             return self._post(self.fallback, messages)
 
     # ------------------------------------------------------------ the tool loop

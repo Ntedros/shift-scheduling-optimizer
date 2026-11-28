@@ -331,7 +331,9 @@ class FakeGroq:
 
 def groq(script, **kw):
     fake = FakeGroq(script)
-    return GroqProvider("gsk_test_key", transport=httpx.MockTransport(fake), **kw), fake
+    prov = GroqProvider("gsk_test_key", transport=httpx.MockTransport(fake), **kw)
+    prov.retry_pause = 0
+    return prov, fake
 
 
 def test_groq_tool_loop_and_staging(built):
@@ -380,7 +382,7 @@ def test_groq_rate_limit_falls_back_once(built):
 
 
 @pytest.mark.parametrize(
-    "status,words", [(401, "isn't valid"), (413, "too much"), (400, "couldn't handle"), (500, "error 500")]
+    "status,words", [(401, "isn't valid"), (413, "too much"), (400, "couldn't handle"), (501, "error 501")]
 )
 def test_groq_errors_are_plain_and_hide_the_key(built, status, words):
     p, sched = built
@@ -413,7 +415,9 @@ def test_groq_loop_limit_and_key_header(built):
 
 def gemini(script, **kw):
     fake = FakeGroq(script, url=GEMINI_URL)
-    return GeminiProvider("AIza_test_key", transport=httpx.MockTransport(fake), **kw), fake
+    prov = GeminiProvider("AIza_test_key", transport=httpx.MockTransport(fake), **kw)
+    prov.retry_pause = 0
+    return prov, fake
 
 
 def test_gemini_tool_loop_uses_its_own_url_and_models(built):
@@ -454,3 +458,13 @@ def test_unexpected_response_shape_is_handled(built):
     prov, _ = gemini([(200, {"nothing": "here"})])
     with pytest.raises(AIError, match="unexpected"):
         prov.ask(p, sched, [], "Hi")
+
+
+def test_busy_main_model_uses_backup_then_gives_a_plain_message(built):
+    p, sched = built
+    prov, fake = gemini([503, groq_reply("Answered by the backup model.")])
+    assert prov.ask(p, sched, [], "Hi")["reply"] == "Answered by the backup model."
+    assert fake.requests[1]["model"] == "gemini-3.5-flash-lite"
+    prov2, _ = gemini([503, 503])
+    with pytest.raises(AIError, match="busy"):
+        prov2.ask(p, sched, [], "Hi")
