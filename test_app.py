@@ -79,6 +79,7 @@ def test_oversight_and_publish_flow():
 def test_ai_off_without_key(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     at = build(fresh())
     assert any("AI assistant is off" in i.value for i in at.info)
 
@@ -154,3 +155,15 @@ def test_ai_error_shows_message_not_crash():
     at.chat_input[0].set_value("Hi").run()
     assert not at.exception
     assert "isn't valid" in at.session_state["ai_history"][-1]["content"]
+
+
+def test_gemini_chat_shows_data_note():
+    from test_features import gemini, groq_reply
+
+    at = build(fresh())
+    prov, _ = gemini([groq_reply("Everyone is under 40 hours.")])
+    at.session_state["_ai_provider"] = prov
+    at.run()
+    at.chat_input[0].set_value("Overtime?").run()
+    assert not at.exception
+    assert any("Google Gemini (free)" in c.value and "improve Google" in c.value for c in at.caption)

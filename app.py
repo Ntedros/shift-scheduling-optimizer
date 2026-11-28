@@ -39,7 +39,14 @@ from actions import (
 from alerts import ICON, build_alerts, coverage, health, staff_notices
 from assistant import DEFAULT_MODEL, AIError, ClaudeProvider
 from baseline import greedy_schedule
-from groq_provider import DEFAULT_GROQ_MODEL, FALLBACK_GROQ_MODEL, GroqProvider
+from free_ai import (
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_GROQ_MODEL,
+    FALLBACK_GEMINI_MODEL,
+    FALLBACK_GROQ_MODEL,
+    GeminiProvider,
+    GroqProvider,
+)
 from ics_export import all_staff_zip, person_ics, safe_filename
 from optimizer import solve
 from roster import (
@@ -1027,12 +1034,24 @@ def groq_provider(key: str, model: str, fallback: str):
     return GroqProvider(key, model, fallback)
 
 
+@st.cache_resource(show_spinner=False)
+def gemini_provider(key: str, model: str, fallback: str):
+    return GeminiProvider(key, model, fallback)
+
+
 def ai_provider():
-    """Groq (free) first, then Claude (paid), else None. Tests can inject one."""
+    """Gemini (free), then Groq (free), then Claude (paid), else None. Tests can inject one."""
     if SS.get("_ai_provider") is not None:
         return SS["_ai_provider"]
     if SS.get("_ai_client") is not None:
         return ClaudeProvider(SS["_ai_client"], "test")
+    gemini_key = secret("GEMINI_API_KEY")
+    if gemini_key:
+        return gemini_provider(
+            gemini_key,
+            secret("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
+            secret("GEMINI_FALLBACK_MODEL", FALLBACK_GEMINI_MODEL),
+        )
     groq_key = secret("GROQ_API_KEY")
     if groq_key:
         return groq_provider(
@@ -1070,8 +1089,8 @@ with tab_ask:
         st.info("Build a schedule first, then ask away.")
     elif provider is None:
         st.info(
-            "**The AI assistant is off.** The app owner can turn it on for free by adding a `GROQ_API_KEY` "
-            "to the app's secrets. Everything else in the app works without it."
+            "**The AI assistant is off.** The app owner can turn it on for free by adding a `GEMINI_API_KEY` "
+            "(from Google AI Studio) to the app's secrets. Everything else in the app works without it."
         )
         st.caption("Things you'll be able to ask: " + " · ".join(f"“{e}”" for e in EXAMPLES))
     else:
@@ -1159,6 +1178,11 @@ with tab_ask:
             c1.caption(
                 f"Powered by {provider.label}. {max(0, left)} of {limit} questions left this visit. "
                 "Answers can be wrong, so check before you apply."
+                + (
+                    " On Google's free plan, questions may be used to improve Google's products."
+                    if isinstance(provider, GeminiProvider)
+                    else ""
+                )
             )
             if SS.ai_history and c2.button("Clear chat"):
                 SS.ai_history, SS.ai_staged = [], None

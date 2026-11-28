@@ -15,7 +15,7 @@ Scheduling 24/7 care by hand in a spreadsheet is slow, and it's easy to miss ove
 | **Setup** | Add homes. Design your own shifts: any start time, 1 to 16 hours, overlapping shifts, different staffing on weekdays and weekends. Set the rules. Review Manitoba stat holidays in the period. Tune priorities. |
 | **Team** | Edit staff in a table or upload a CSV or Excel file: contract type, wage, certification, which homes they work at, shifts they can't work, dislike or prefer, approved leave, day-off requests, min and max hours. |
 | **Schedule** | A **week board** like a modern scheduling app: everyone down the side, days across, colour-coded shift chips (day, mid, evening, night), open shifts at the top, approved leave and day-off requests, stat holidays, locks, hours against each person's target, and daily totals. Filter by home, week or person. Change it in an **editable grid** (click a name) or by **drag and drop** (move people between shifts one day at a time). Cost and rules are re-checked instantly. Your changes are locked, and **Re-optimize the rest** rebuilds everything else around them. Undo any change. |
-| **✨ Ask the scheduler** | Chat with an AI assistant (free with Groq, or Claude) about the live schedule: "Who can cover Ben's evening?", "Is anyone close to overtime?". It looks everything up with tools, checks cost and rules, and can **suggest** changes. Nothing changes until you press Apply. |
+| **✨ Ask the scheduler** | Chat with an AI assistant (free with Google Gemini or Groq, or Claude) about the live schedule: "Who can cover Ben's evening?", "Is anyone close to overtime?". It looks everything up with tools, checks cost and rules, and can **suggest** changes. Nothing changes until you press Apply. |
 | **🧪 What-if** | Try a change before you commit: hire staff, add or remove staff on a shift, switch a home to 12-hour shifts, turn on an averaging agreement, change weekly rest or max days in a row, or change wages. The app rebuilds the schedule behind the scenes and compares cost, overtime, coverage, idle hours and rule problems side by side. Keep up to 4 scenarios and adopt the best one. |
 | **Sick calls and swaps** | Someone calls in sick: see every possible replacement ranked by cost and rule problems, or let the app refill the gap with **the fewest changes** to everyone else's schedule. Check a shift swap before you make it. |
 | **Oversight panel** (sidebar, always visible) | Health status, coverage, cost and overtime at a glance. Alerts sorted into "needs fixing", "worth a look" and "FYI": uncovered shifts, missing certified staff, rule breaks, overtime, people at the overtime line, broken day-off requests, idle paid hours, uneven weekends, stat holidays. One click fixes problems automatically. A pop-up after every change shows what it did to cost and rules. An activity log keeps track of every change. |
@@ -78,44 +78,44 @@ Every schedule, optimized or edited by hand, is checked by a **separate rule che
 | `ui.py` | The app's look: theme, header, and the week board |
 | `.streamlit/config.toml` | Colour theme |
 | `assistant.py` | The AI assistant: tools on the live schedule, input checks, the tool loop, friendly errors, and the Claude provider |
-| `groq_provider.py` | The free Groq provider: OpenAI-style tool calls, backup model on rate limits, plain errors |
+| `free_ai.py` | The free providers (Gemini and Groq): OpenAI-style tool calls, backup model on rate limits, plain errors |
 | `whatif.py` | What-if scenarios: apply changes, rebuild and compare |
 | `ics_export.py` | Calendar files (RFC 5545, Winnipeg time, stable IDs) |
 | `actions.py` | Grids, cover suggestions, sick calls, swaps, Excel and printable exports |
 | `schedule.py` | Command-line tool and roster chart |
 | `app.py` | Streamlit web app |
 | `test_scheduler.py` | 25 tests: holidays, custom shifts, each rule, overtime math, the optimizer, locks, sick calls, exports, alerts and notices |
-| `test_features.py` | 32 tests for the assistant (with a fake Claude and a fake Groq server, no network: tool use, bad inputs, loop limit, never auto-applying, error messages), what-if scenarios (including bad and impossible ones) and calendar files (checked with a real calendar parser) |
-| `test_app.py` | 12 tests that run the web app headlessly: build, every view, lock and re-optimize, a sick call, publish and change tracking, AI off, AI suggest-then-apply, the question limit, a what-if adopt, the Groq chat and AI errors |
+| `test_features.py` | 36 tests for the assistant (with a fake Claude, a fake Gemini and a fake Groq server, no network: tool use, bad inputs, loop limit, never auto-applying, error messages), what-if scenarios (including bad and impossible ones) and calendar files (checked with a real calendar parser) |
+| `test_app.py` | 13 tests that run the web app headlessly: build, every view, lock and re-optimize, a sick call, publish and change tracking, AI off, AI suggest-then-apply, the question limit, a what-if adopt, the Groq and Gemini chats and AI errors |
 
 ## Turning on the AI assistant
 
-The assistant is optional. Without a key the app works fully and the Ask tab says the AI is off. It can run on two services, using the same schedule tools and safety rules:
+The assistant is optional. Without a key the app works fully and the Ask tab says the AI is off. It can run on three services, all with the same schedule tools and safety rules. If more than one key is set, the app uses the first one in this order:
 
-| | Groq (free) | Claude (paid) |
-|---|---|---|
-| Cost | Free plan, no card needed | About 1 to 3 cents a question |
-| Models | Open models (default `openai/gpt-oss-120b`, backup `openai/gpt-oss-20b`) | `claude-sonnet-5-5` |
-| Limits | About 30 requests and 8,000 tokens a minute, 1,000 requests a day | Your spend limit |
-| Your data | Not used for training | Not used for training |
+| | Google Gemini (free) | Groq (free) | Claude (paid) |
+|---|---|---|---|
+| Secret | `GEMINI_API_KEY` | `GROQ_API_KEY` | `ANTHROPIC_API_KEY` |
+| Cost | Free plan, no card | Free plan, no card | About 1 to 3 cents a question |
+| Models | `gemini-3.8-flash`, backup `gemini-3.5-flash-lite` | `openai/gpt-oss-120b`, backup `openai/gpt-oss-20b` | `claude-sonnet-5-5` |
+| Your data | On the free plan, Google may use it to improve its products | Not used for training | Not used for training |
 
-If both keys are set, the app uses Groq.
+Because the free Gemini plan can use what's sent to improve Google's products, use it with sample data, not real staff information. The app says so under the chat when Gemini is on.
 
-**To turn on the free version:**
+**To turn on the free Gemini version:**
 
-1. Sign up at [console.groq.com](https://console.groq.com) and create an API key.
+1. Sign in at [aistudio.google.com](https://aistudio.google.com) with a Google account and click **Get API key**, then **Create API key**.
 2. In Streamlit Community Cloud, open the app's **Settings → Secrets** and paste:
 
 ```toml
-GROQ_API_KEY = "your key here"
+GEMINI_API_KEY = "your key here"
 APP_PASSCODE = "pick-one"    # optional: only people with the passcode can use the AI
 AI_MAX_QUESTIONS = 15        # optional: questions per visitor per visit
-# optional: GROQ_MODEL, GROQ_FALLBACK_MODEL, ANTHROPIC_API_KEY, ANTHROPIC_MODEL
+# optional: GEMINI_MODEL, GEMINI_FALLBACK_MODEL, GROQ_API_KEY, ANTHROPIC_API_KEY
 ```
 
 Running locally, put the same lines in `.streamlit/secrets.toml` (never commit that file) or set environment variables.
 
-**Safety.** Keys are only read from secrets or the environment. They are never in the code, the page, error messages or logs. The assistant can read the schedule and suggest changes, but it can't change anything by itself. Every tool input is checked. Each visitor gets a question limit, tool loops stop after 6 steps, and tool results are trimmed (harder on Groq, to fit its free limits). If Groq's main model hits its rate limit, the app tries the backup model once. Bad keys, timeouts, rate limits and outages all show a plain message, and the rest of the app keeps working.
+**Safety.** Keys are only read from secrets or the environment. They are never in the code, the page, error messages or logs. The assistant can read the schedule and suggest changes, but it can't change anything by itself. Every tool input is checked. Each visitor gets a question limit, tool loops stop after 6 steps, and tool results are trimmed (harder on the free services, to fit their limits). If the main free model hits its rate limit, the app tries the backup model once. Bad keys, timeouts, rate limits and outages all show a plain message, and the rest of the app keeps working.
 
 ## Run it
 
@@ -146,4 +146,4 @@ pytest                                # run the tests
 
 ## Tech
 
-`Python` `Google OR-Tools` `Groq` `Claude API` `LLM tool use` `CP-SAT` `constraint programming` `optimization` `Streamlit` `pandas` `openpyxl` `matplotlib` `pytest`
+`Python` `Google OR-Tools` `Gemini API` `Groq` `Claude API` `LLM tool use` `CP-SAT` `constraint programming` `optimization` `Streamlit` `pandas` `openpyxl` `matplotlib` `pytest`

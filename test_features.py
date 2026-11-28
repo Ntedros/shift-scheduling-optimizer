@@ -293,14 +293,18 @@ def test_unknown_person_and_zip(built):
 
 # ------------------------------------------------------------ Groq (free) provider, with a fake HTTP server
 from assistant import AIError  # noqa: E402
-from groq_provider import GROQ_URL, GroqProvider  # noqa: E402
+from free_ai import GEMINI_URL, GROQ_URL, GeminiProvider, GroqProvider  # noqa: E402
 
 
 def groq_reply(content=None, calls=None):
     msg = {"role": "assistant", "content": content}
     if calls:
         msg["tool_calls"] = [
-            {"id": f"c{i}", "type": "function", "function": {"name": n, "arguments": a if isinstance(a, str) else json.dumps(a)}}
+            {
+                "id": f"c{i}",
+                "type": "function",
+                "function": {"name": n, "arguments": a if isinstance(a, str) else json.dumps(a)},
+            }
             for i, (n, a) in enumerate(calls)
         ]
     return {"choices": [{"message": msg, "finish_reason": "tool_calls" if calls else "stop"}]}
@@ -309,17 +313,19 @@ def groq_reply(content=None, calls=None):
 class FakeGroq:
     """A scripted Groq server. Each item is a reply dict or an HTTP status code."""
 
-    def __init__(self, script):
-        self.script, self.requests = list(script), []
+    def __init__(self, script, url=GROQ_URL):
+        self.script, self.requests, self.url = list(script), [], url
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
-        assert str(request.url) == GROQ_URL
+        assert str(request.url) == self.url
         self.requests.append(json.loads(request.content))
         item = self.script.pop(0) if self.script else groq_reply("done")
         if isinstance(item, int):
             return httpx.Response(item, json={"error": {"message": "nope", "code": "x"}})
         if isinstance(item, Exception):
             raise item
+        if isinstance(item, tuple):  # (status, json body)
+            return httpx.Response(item[0], json=item[1])
         return httpx.Response(200, json=item)
 
 
@@ -334,10 +340,15 @@ def test_groq_tool_loop_and_staging(built):
     slot = next(s for s in p.slots if sched[s.id])
     who = sched[slot.id][0]
     change = {"changes": [{"home": slot.home, "date": slot.date, "shift": slot.code, "remove": who}]}
-    prov, fake = groq([groq_reply(calls=[("find_cover", {"home": slot.home, "date": slot.date, "shift": slot.code,
-                                                          "remove": who})]),
-                       groq_reply(calls=[("propose_change", change)]),
-                       groq_reply("Here's my suggestion. Press Apply if you agree.")])
+    prov, fake = groq(
+        [
+            groq_reply(
+                calls=[("find_cover", {"home": slot.home, "date": slot.date, "shift": slot.code, "remove": who})]
+            ),
+            groq_reply(calls=[("propose_change", change)]),
+            groq_reply("Here's my suggestion. Press Apply if you agree."),
+        ]
+    )
     out = prov.ask(p, sched, [], "Take them off")
     assert out["tools_used"] == ["find_cover", "propose_change"]
     assert out["staged"] and who not in out["staged"]["schedule"][slot.id]
@@ -368,8 +379,9 @@ def test_groq_rate_limit_falls_back_once(built):
         prov2.ask(p, sched, [], "Hi")
 
 
-@pytest.mark.parametrize("status,words", [(401, "isn't valid"), (413, "too much"), (400, "couldn't handle"),
-                                          (500, "error 500")])
+@pytest.mark.parametrize(
+    "status,words", [(401, "isn't valid"), (413, "too much"), (400, "couldn't handle"), (500, "error 500")]
+)
 def test_groq_errors_are_plain_and_hide_the_key(built, status, words):
     p, sched = built
     prov, _ = groq([status])
@@ -381,8 +393,10 @@ def test_groq_errors_are_plain_and_hide_the_key(built, status, words):
 def test_groq_timeout_and_connection_errors(built):
     p, sched = built
     req = httpx.Request("POST", GROQ_URL)
-    for err, words in [(httpx.ReadTimeout("slow", request=req), "too long"),
-                       (httpx.ConnectError("down", request=req), "Couldn't reach")]:
+    for err, words in [
+        (httpx.ReadTimeout("slow", request=req), "too long"),
+        (httpx.ConnectError("down", request=req), "Couldn't reach"),
+    ]:
         prov, _ = groq([err])
         with pytest.raises(AIError, match=words):
             prov.ask(p, sched, [], "Hi")
@@ -395,3 +409,48 @@ def test_groq_loop_limit_and_key_header(built):
     assert len(fake.requests) == MAX_STEPS and "narrower question" in out["reply"]
     with pytest.raises(AIError):
         GroqProvider("")
+
+
+def gemini(script, **kw):
+    fake = FakeGroq(script, url=GEMINI_URL)
+    return GeminiProvider("AIza_test_key", transport=httpx.MockTransport(fake), **kw), fake
+
+
+def test_gemini_tool_loop_uses_its_own_url_and_models(built):
+    p, sched = built
+    prov, fake = gemini([groq_reply(calls=[("get_overview", {})]), groq_reply("All shifts are covered.")])
+    out = prov.ask(p, sched, [], "How are we doing?")
+    assert out["reply"] == "All shifts are covered." and out["tools_used"] == ["get_overview"]
+    assert fake.requests[0]["model"].startswith("gemini")
+    assert prov.label == "Google Gemini (free)"
+
+
+def test_gemini_bad_key_comes_back_as_400(built):
+    p, sched = built
+    body = [
+        {
+            "error": {
+                "code": 400,
+                "message": "API key not valid. Please pass a valid API key.",
+                "status": "INVALID_ARGUMENT",
+            }
+        }
+    ]
+    prov, _ = gemini([(400, body)])
+    with pytest.raises(AIError) as exc:
+        prov.ask(p, sched, [], "Hi")
+    assert "Gemini key isn't valid" in str(exc.value) and "AIza" not in str(exc.value)
+
+
+def test_gemini_rate_limit_falls_back_to_lite(built):
+    p, sched = built
+    prov, fake = gemini([429, groq_reply("ok")])
+    assert prov.ask(p, sched, [], "Hi")["reply"] == "ok"
+    assert fake.requests[1]["model"] == "gemini-3.5-flash-lite"
+
+
+def test_unexpected_response_shape_is_handled(built):
+    p, sched = built
+    prov, _ = gemini([(200, {"nothing": "here"})])
+    with pytest.raises(AIError, match="unexpected"):
+        prov.ask(p, sched, [], "Hi")
