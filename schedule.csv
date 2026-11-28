@@ -1,0 +1,43 @@
+date,weekday,shift,staff_needed,staff
+2026-01-05,Mon,D,2,Chloe; Farah
+2026-01-05,Mon,E,3,Amara; Dawit; Hamid
+2026-01-05,Mon,N,1,Ben
+2026-01-06,Tue,D,2,Chloe; Farah
+2026-01-06,Tue,E,3,Dawit; Elena; Hamid
+2026-01-06,Tue,N,1,Ben
+2026-01-07,Wed,D,2,Farah; Isabel
+2026-01-07,Wed,E,3,Amara; Chloe; Lena
+2026-01-07,Wed,N,1,Ben
+2026-01-08,Thu,D,2,Elena; Farah
+2026-01-08,Thu,E,3,Amara; Jonah; Lena
+2026-01-08,Thu,N,1,Dawit
+2026-01-09,Fri,D,2,Ben; Elena
+2026-01-09,Fri,E,3,Grace; Isabel; Lena
+2026-01-09,Fri,N,1,Dawit
+2026-01-10,Sat,D,3,Chloe; Elena; Farah
+2026-01-10,Sat,E,2,Amara; Kiran
+2026-01-10,Sat,N,1,Grace
+2026-01-11,Sun,D,3,Ben; Chloe; Elena
+2026-01-11,Sun,E,2,Amara; Lena
+2026-01-11,Sun,N,1,Dawit
+2026-01-12,Mon,D,2,Ben; Isabel
+2026-01-12,Mon,E,3,Amara; Hamid; Lena
+2026-01-12,Mon,N,1,Kiran
+2026-01-13,Tue,D,2,Farah; Isabel
+2026-01-13,Tue,E,3,Amara; Elena; Hamid
+2026-01-13,Tue,N,1,Kiran
+2026-01-14,Wed,D,2,Chloe; Farah
+2026-01-14,Wed,E,3,Amara; Elena; Lena
+2026-01-14,Wed,N,1,Kiran
+2026-01-15,Thu,D,2,Chloe; Farah
+2026-01-15,Thu,E,3,Amara; Ben; Elena
+2026-01-15,Thu,N,1,Dawit
+2026-01-16,Fri,D,2,Chloe; Farah
+2026-01-16,Fri,E,3,Ben; Elena; Lena
+2026-01-16,Fri,N,1,Grace
+2026-01-17,Sat,D,3,Amara; Chloe; Kiran
+2026-01-17,Sat,E,2,Ben; Dawit
+2026-01-17,Sat,N,1,Grace
+2026-01-18,Sun,D,3,Chloe; Elena; Farah
+2026-01-18,Sun,E,2,Ben; Lena
+2026-01-18,Sun,N,1,Kiran

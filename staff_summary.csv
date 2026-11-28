@@ -1,0 +1,13 @@
+staff,type,hours_by_week,overtime_hours,disliked_shifts,quick_returns,cost
+Amara,full_time,40 / 40,0,0,0,1960.00
+Ben,full_time,40 / 40,0,0,0,1900.00
+Chloe,full_time,40 / 40,0,0,0,1832.00
+Dawit,full_time,40 / 16,0,0,0,1254.40
+Elena,full_time,40 / 40,0,0,0,1744.00
+Farah,full_time,40 / 40,0,0,0,1720.00
+Grace,part_time,16 / 16,0,0,0,664.00
+Hamid,part_time,16 / 16,0,0,0,648.00
+Isabel,part_time,16 / 16,0,0,0,648.00
+Jonah,casual,8 / 0,0,0,0,156.00
+Kiran,casual,8 / 40,0,0,0,936.00
+Lena,casual,32 / 32,0,0,0,1232.00

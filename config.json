@@ -1,0 +1,52 @@
+{
+  "home": "Example 24/7 group home (sample data)",
+  "start_date": "2026-01-05",
+  "weeks": 2,
+  "shifts": [
+    {
+      "code": "D",
+      "name": "Day",
+      "start": "07:00",
+      "hours": 8
+    },
+    {
+      "code": "E",
+      "name": "Evening",
+      "start": "15:00",
+      "hours": 8
+    },
+    {
+      "code": "N",
+      "name": "Night (awake)",
+      "start": "23:00",
+      "hours": 8
+    }
+  ],
+  "staff_needed": {
+    "weekday": {
+      "D": 2,
+      "E": 3,
+      "N": 1
+    },
+    "weekend": {
+      "D": 3,
+      "E": 2,
+      "N": 1
+    }
+  },
+  "certified_needed_per_shift": 1,
+  "rules": {
+    "standard_weekly_hours": 40,
+    "overtime_multiplier": 1.5,
+    "weekly_rest_hours": 36,
+    "no_back_to_back_shifts": true,
+    "max_consecutive_days": 6,
+    "full_time_guaranteed_hours": 40
+  },
+  "penalties": {
+    "uncovered_shift": 1000000,
+    "missing_certified_staff": 1000000,
+    "disliked_shift": 1500,
+    "quick_return": 1000
+  }
+}
